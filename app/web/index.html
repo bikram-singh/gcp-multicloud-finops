@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Cloud FinOps</title>
+<style>
+:root{--u:1;--text:#e6f3f1;--mute:#8fa8a8;--warn:#f5b942;--bad:#ff6b6b;--ok:#3ddc84;--glass:rgba(18,38,42,.55);--edge:rgba(150,230,215,.16)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{color:var(--text);font:14px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 700px at 30% 40%,#0f2d2f 0%,#08161a 45%,#04090c 100%) fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 120%,#0000 40%,#000a 100%)}
+button,select,input{font:inherit}
+header{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600}
+.brand .g{width:34px;height:34px;border-radius:10px;border:1px solid var(--edge);display:grid;place-items:center;background:var(--glass)}
+.brand small{display:block;color:var(--mute);font-weight:400;font-size:11px;margin-top:-2px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--edge);background:var(--glass);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;color:var(--mute);padding:7px 14px;cursor:pointer}
+.seg button.on{background:#2a5a5a88;color:var(--text)}
+.sel2{border:1px solid var(--edge);background:var(--glass);color:var(--text);border-radius:10px;padding:7px 10px}
+.sel2 option{background:#0b1d20}
+.layout{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:0 20px 24px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr;padding:0 10px 20px}}
+.stage{position:relative;width:100%;--u:1}
+#edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.node{position:absolute;transform:translateY(-50%)}
+.glass{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--edge);border-radius:14px;box-shadow:0 8px 30px #0006}
+.cloud{cursor:pointer;padding:calc(var(--u)*12px) calc(var(--u)*14px);border-left:3px solid var(--c);transition:.25s}
+.cloud:hover{background:rgba(30,62,66,.7)}
+.cloud.sel{box-shadow:0 0 0 1px var(--c) inset,0 0 28px -4px var(--c);background:rgba(30,62,66,.75)}
+.cloud .row{display:flex;align-items:center;gap:calc(var(--u)*10px)}
+.badge{flex:none;width:max(26px,calc(var(--u)*38px));height:max(26px,calc(var(--u)*38px));border-radius:10px;background:#ffffff12;display:grid;place-items:center;font-weight:700;font-size:max(9px,calc(var(--u)*11px));color:var(--c)}
+.badge img{width:70%;height:70%;object-fit:contain}
+.cloud .nm{font-size:max(11px,calc(var(--u)*13px));color:var(--mute)}
+.cloud .vl{font-size:max(15px,calc(var(--u)*24px));font-weight:700;line-height:1.1}
+.cloud .mini{height:4px;border-radius:3px;background:#0005;margin-top:calc(var(--u)*8px);overflow:hidden}
+.cloud .mini i{display:block;height:100%;background:var(--c)}
+.item{cursor:pointer;padding:calc(var(--u)*7px) calc(var(--u)*10px);border-radius:12px;transition:.2s;animation:in .5s both;background:linear-gradient(90deg,#0000,#ffffff08)}
+.item:hover,.item.sel{background:rgba(40,80,84,.6);box-shadow:0 0 0 1px var(--c) inset}
+.item .t{font-size:max(10.5px,calc(var(--u)*13px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .m{display:flex;align-items:center;gap:calc(var(--u)*6px);font-size:max(9px,calc(var(--u)*10.5px));color:var(--mute);margin-top:2px;white-space:nowrap}
+.pips{display:inline-flex;gap:2px}.pips b{width:max(7px,calc(var(--u)*11px));height:max(4px,calc(var(--u)*5px));border-radius:2px;background:#ffffff22}
+.up{color:var(--bad)}.dn{color:var(--ok)}
+.tagx{border:1px solid var(--edge);border-radius:5px;padding:0 5px}
+@keyframes in{from{opacity:0;transform:translateY(-50%) translateX(-8px)}to{opacity:1;transform:translateY(-50%)}}
+.orbwrap{transform:translate(-50%,-50%)}
+.orb{position:relative;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:radial-gradient(circle at 50% 50%,#0000 52%,#18424566 53%,#0b1d20aa 70%,#0000 71%)}
+.orb .core{border-radius:50%;background:radial-gradient(circle at 35% 30%,#e5dcff,#8b6cf0 38%,#3b2a8c 72%,#150f3a);box-shadow:0 0 40px 6px #8b6cf055,inset -8px -10px 20px #0008}
+.orb .ring{position:absolute;inset:6%;border-radius:50%;border:2px dotted #7fe8d855;animation:spin 40s linear infinite}
+.orb .ring.b{inset:-6%;border:1px dashed #7fe8d822;animation-duration:70s;animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.orblbl{text-align:center;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+.orblbl.t{bottom:100%;margin-bottom:6px;font-size:max(10px,calc(var(--u)*12px));color:var(--mute)}
+.orblbl.t b{display:block;font-size:max(15px,calc(var(--u)*26px));color:var(--text)}
+.orblbl.b{top:100%;margin-top:8px;font-size:max(9.5px,calc(var(--u)*11px));color:var(--mute)}
+.flow{stroke-dasharray:3 9;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.crumb{position:absolute;left:0;top:0;z-index:3;display:flex;gap:6px;align-items:center;font-size:12.5px;flex-wrap:wrap}
+.crumb button{border:1px solid var(--edge);background:var(--glass);color:var(--text);border-radius:999px;padding:4px 12px;cursor:pointer}
+.crumb span{color:var(--mute)}
+.empty{position:absolute;left:55%;top:48%;color:var(--mute)}
+/* table view */
+.tv{padding:14px}
+.tbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.tbar input{flex:1;min-width:140px;border:1px solid var(--edge);background:#ffffff08;color:var(--text);border-radius:10px;padding:8px 12px;outline:none}
+.tbar button{border:1px solid var(--edge);background:#ffffff0a;color:var(--text);border-radius:10px;padding:7px 12px;cursor:pointer}
+.scrollx{overflow-x:auto}
+table.tr{width:100%;border-collapse:collapse;min-width:640px}
+.tr th{color:var(--mute);font-weight:600;font-size:11.5px;text-align:left;padding:8px 8px;border-bottom:1px solid var(--edge);white-space:nowrap}
+.tr td{padding:8px;border-bottom:1px solid #ffffff0d;white-space:nowrap;font-size:13px}
+.tr th.n,.tr td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tr tr[data-sel]{cursor:pointer}.tr tr[data-sel]:hover{background:#ffffff0a}
+.tr tr.on{background:#2a5a5a55}
+.tr tr.l0 td{font-weight:600;background:#ffffff06}
+.nmcell{display:flex;align-items:center;gap:8px}
+.chev{display:inline-block;width:18px;text-align:center;color:var(--mute);cursor:pointer;user-select:none}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.sbar{display:inline-block;width:70px;height:6px;border-radius:3px;background:#0006;overflow:hidden;vertical-align:middle}
+.sbar i{display:block;height:100%}
+/* panel */
+.panel{padding:16px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 90px);overflow:auto;position:sticky;top:10px;min-height:560px}
+@media(max-width:900px){.panel{max-height:none;position:static}}
+.ph{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:12.5px}
+.ph .badge{--c:var(--pc)}
+.panel h1{font-size:21px;line-height:1.2;margin:2px 0 0;font-weight:600}
+.chip{display:inline-block;font-size:11px;border-radius:7px;padding:2px 9px;border:1px solid currentColor}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--edge);overflow-x:auto}
+.tabs button{border:0;background:none;color:var(--mute);padding:8px 11px;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--text);border-bottom-color:#7fe8d8}
+.tile{background:#ffffff08;border:1px solid var(--edge);border-radius:12px;padding:12px 14px}
+.tile .l{color:var(--mute);font-size:11.5px}.tile .v{font-size:21px;font-weight:600}
+.trend{background:linear-gradient(135deg,#3a1a1f88,#10252988)}
+.trend .big{font-size:34px;font-weight:300;letter-spacing:-.5px}.trend .d{font-size:12px;margin-left:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ai h3{margin:0 0 6px;font-size:13px;color:#b8d3d0;font-weight:600}.ai p{margin:0;color:#c9dcda;font-size:13px}
+.lst{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;background:#ffffff08;border:1px solid var(--edge);border-radius:10px;padding:8px 10px;font-size:13px}
+.li .gr{flex:1;min-width:0}.li .gr small{display:block;color:var(--mute);font-size:11.5px;white-space:normal}
+.li .r{text-align:right;white-space:nowrap}
+.mt{width:100%;border-collapse:collapse;font-size:12.5px}
+.mt th{color:var(--mute);font-weight:600;text-align:left;padding:5px 4px;cursor:pointer;white-space:nowrap}
+.mt td{padding:6px 4px;border-top:1px solid #ffffff0d}.mt .n{text-align:right;font-variant-numeric:tabular-nums}
+.search{width:100%;border:1px solid var(--edge);background:#ffffff08;color:var(--text);border-radius:10px;padding:7px 10px;outline:none;margin-bottom:6px}
+.bar2{height:6px;background:#0006;border-radius:4px;overflow:hidden;margin-top:4px}.bar2 i{display:block;height:100%}
+.sim{background:linear-gradient(135deg,#12382a88,#10252988);border:1px solid #3ddc8455;border-radius:12px;padding:10px 14px}
+.sim b{font-size:20px}
+.chat{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:6px}
+.log{font-size:12.5px;color:#c9dcda;background:#ffffff08;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;display:none}
+.log .q{color:var(--mute);margin-bottom:4px}
+.ask{display:flex;gap:8px;background:#e9f3f2;border-radius:999px;padding:5px 5px 5px 16px}
+.ask input{flex:1;border:0;background:none;outline:none;color:#0b1d20;font-size:13.5px;min-width:0}
+.ask button{border:0;border-radius:50%;width:34px;height:34px;background:#0b2a2d;color:#fff;cursor:pointer;font-size:15px}
+.sub{display:flex;gap:8px;font-size:11.5px;color:var(--mute);flex-wrap:wrap}
+.sub span{border:1px solid var(--edge);border-radius:999px;padding:3px 10px}
+footer{position:relative;text-align:center;color:#6f8888;font-size:11.5px;padding:0 20px 20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="g">◈</div><div>GCP Cloud Multi-Hub<small>FinOps · multi-cloud cost intelligence</small></div></div>
+  <div class="ctl">
+    <div class="seg" id="vseg"><button data-v="graph">Graph</button><button data-v="table">Table</button></div>
+    <select class="sel2" id="range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
+    <select class="sel2" id="envf"><option value="all">All environments</option><option value="prod">prod</option><option value="stg">stg</option><option value="dev">dev</option><option value="lab">lab</option></select>
+  </div>
+</header>
+<div class="layout">
+  <div id="main">
+    <section class="stage" id="stage"><svg id="edges" preserveAspectRatio="none"></svg><div id="nodes"></div></section>
+    <section class="tv glass" id="tv" style="display:none">
+      <div class="tbar"><input id="tq" placeholder="Search cloud, service or resource…"><select class="sel2" id="tsort"><option value="cost">Sort: cost</option><option value="delta">Sort: change</option><option value="save">Sort: savings</option></select>
+        <button id="texp">Expand all</button><button id="tcol">Collapse</button><button id="tcsv">Export CSV</button></div>
+      <div class="scrollx"><table class="tr"><thead><tr><th>Name</th><th class="n">Cost</th><th>Share</th><th class="n">Change 7d</th><th>Env / items</th><th>Severity</th><th class="n">Savings /mo</th></tr></thead><tbody id="tb"></tbody></table></div>
+    </section>
+  </div>
+  <aside class="panel glass" id="panel"></aside>
+</div>
+<footer>Prototype on generated sample data. Logos load from assets/logos/aws.svg, azure.svg, gcp.svg. Agent answers are rule-based samples; the real one will be Gemini on BigQuery.</footer>
+<script>
+const CL={aws:{name:"AWS",full:"Amazon Web Services",c:"#ff9900",ab:"AWS",budget:650,disc:"Savings Plan"},
+          azure:{name:"Azure",full:"Microsoft Azure",c:"#3b9cf0",ab:"AZ",budget:520,disc:"Reservation"},
+          gcp:{name:"Google Cloud",full:"Google Cloud",c:"#3ddc84",ab:"GCP",budget:850,disc:"committed use discount"}};
+const SV={
+aws:{"EC2":[["ec2-web-prod","prod"],["ec2-api-prod","prod"],["ec2-batch-dev","dev"]],"RDS":[["rds-postgres-prod","prod"],["rds-replica","stg"]],"S3":[["s3-data-lake","prod"],["s3-backups","prod"],["s3-logs","prod"]],"NAT Gateway":[["nat-gw-prod","prod"],["nat-gw-stg","stg"]],"EKS":[["eks-control-plane","stg"]],"CloudWatch":[["cloudwatch-logs","prod"],["cloudwatch-metrics","prod"]],"Lambda":[["lambda-etl","dev"],["lambda-api","prod"]]},
+azure:{"Virtual Machines":[["vm-app-prod","prod"],["vm-web-stg","stg"],["vm-batch-dev","dev"]],"Azure DB for PostgreSQL":[["pgsql-flex-prod","prod"],["pgsql-flex-stg","stg"]],"Storage":[["blob-media","prod"],["blob-backups","prod"]],"AKS":[["aks-control","stg"],["aks-nodes-prod","prod"]],"VPN Gateway":[["vpn-gateway","prod"]],"Monitor":[["log-analytics","prod"],["app-insights","prod"]],"Azure Firewall":[["firewall-hub","prod"],["firewall-lab","lab"]]},
+gcp:{"GKE":[["gke-autopilot-prod","prod"],["gke-standard-stg","stg"]],"Cloud SQL":[["cloudsql-pg-prod","prod"],["cloudsql-pg-stg","stg"],["cloudsql-lab","lab"]],"BigQuery":[["bq-analytics","prod"],["bq-sandbox","dev"]],"Cloud Storage":[["gcs-landing","prod"],["gcs-archive","prod"]],"Cloud NAT":[["cloud-nat-hub","prod"]],"Cloud VPN":[["ha-vpn-tunnels","prod"]],"Compute Engine":[["gce-bastion","dev"],["gce-batch","dev"]],"Cloud Run":[["cloud-run-api","stg"],["cloud-run-web","prod"]],"Vertex AI":[["vertex-gemini","lab"]]}};
+const OWN=["platform","data","apps"];
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const BASE={aws:1.3,azure:1.1,gcp:1.6};
+const SPIKE={"vm-app-prod":2.1,"ec2-batch-dev":2.1,"cloud-run-api":1.5};
+const ALL=[];
+for(const k in SV)for(const svc in SV[k])SV[k][svc].forEach(([name,env],i)=>{
+  const b=BASE[k]*(.4+rnd()*1.2)*(i===0?1.6:1)*(env==="prod"?1.25:.6),sp=SPIKE[name]||1,s=[];
+  for(let d=0;d<90;d++)s.push(+(b*(.85+rnd()*.3)*(d%7>4?.85:1)*(d>=83?sp:1)).toFixed(3));
+  const l7=s.slice(-7).reduce((a,b)=>a+b,0),p7=s.slice(-14,-7).reduce((a,b)=>a+b,0);
+  ALL.push({id:k+":"+name,cloud:k,svc,name,env,owner:OWN[(name.length+i)%3],series:s,delta:(l7/p7-1)*100})});
+const sum=a=>a.reduce((x,y)=>x+y,0),usd=n=>"$"+Math.round(n).toLocaleString(),esc=s=>String(s).replace(/</g,"&lt;");
+const $=id=>document.getElementById(id);
+let st={view:"graph",range:30,env:"all",cloud:"gcp",svc:null,res:null,scope:"cloud",tab:"overview",q:"",sort:"cost",exp:["gcp"]};
+try{const h=location.hash.slice(1);if(h)Object.assign(st,JSON.parse(atob(h)))}catch(e){}
+const expSet=()=>new Set(st.exp);
+function saveHash(){try{const o={...st};delete o.q;history.replaceState(null,"","#"+btoa(JSON.stringify(o)))}catch(e){}}
+const R=()=>ALL.filter(r=>st.env==="all"||r.env===st.env);
+const rc=r=>sum(r.series.slice(-st.range));
+const rate=r=>r.delta>25?.25:r.env==="prod"?.08:.35;
+const sv=r=>rc(r)*30/st.range*rate(r);
+function stats(list){const s=Array.from({length:90},(_,d)=>sum(list.map(r=>r.series[d])));
+  const l7=sum(s.slice(-7)),p7=sum(s.slice(-14,-7));
+  return {s,c:sum(s.slice(-st.range)),delta:p7?(l7/p7-1)*100:0,save:sum(list.map(sv)),n:list.length}}
+const logo=k=>`<img src="assets/logos/${k}.svg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${CL[k].ab}'}))">`;
+const sev=d=>d>25?3:d>10?2:1,sevC=n=>n===3?"var(--bad)":n===2?"var(--warn)":"var(--ok)";
+const pips=d=>{const n=sev(d);return `<span class="pips">${[1,2,3].map(i=>`<b style="${i<=n?`background:${sevC(n)}`:""}"></b>`).join("")}</span>`};
+const dl=d=>`<span class="${d>0?"up":"dn"}">${d>0?"▲":"▼"}${Math.abs(d).toFixed(0)}%</span>`;
+function groups(list,key){const m={};list.forEach(r=>(m[r[key]]=m[r[key]]||[]).push(r));return Object.entries(m).map(([k,l])=>({k,l,...stats(l)})).sort((a,b)=>b.c-a.c)}
+
+/* selection */
+function pick(scope,o={}){Object.assign(st,{scope,tab:"overview"},o);renderAll()}
+const selAll=()=>pick("all"),selCloud=k=>pick("cloud",{cloud:k,svc:null,res:null}),
+ selSvc=(k,s)=>pick("svc",{cloud:k,svc:s,res:null}),selRes=r=>pick("res",{cloud:r.cloud,svc:r.svc,res:r.id});
+function scopeList(){const l=R();
+  if(st.scope==="all")return l;
+  if(st.scope==="cloud")return l.filter(r=>r.cloud===st.cloud);
+  if(st.scope==="svc")return l.filter(r=>r.cloud===st.cloud&&r.svc===st.svc);
+  return l.filter(r=>r.id===st.res)}
+
+/* ---------- graph ---------- */
+let W,H,N,M;
+function layout(){M=innerWidth<760;W=M?600:1000;H=M?1000:680;N=M?8:12;
+  const s=$("stage");s.style.aspectRatio=W+"/"+H;s.style.setProperty("--u",s.clientWidth/W)}
+function pos(){const P={ox:M?52:108,or:M?36:64,cl:M?104:250,cw:M?124:196,fw:252,fl0:M?300:540,arc:M?42:150};
+  const t=i=>(-62+124*i/(N-1))*Math.PI/180;
+  P.cy=i=>H/2+(i-1)*H*(M?.2:.22);P.fx=i=>P.fl0+P.arc*Math.cos(t(i));
+  P.fy=i=>H/2+(H*.44)*Math.sin(t(i))/Math.sin(62*Math.PI/180);return P}
+const pc=(v,t)=>(v/t*100)+"%";
+const curve=(x1,y1,x2,y2)=>{const dx=(x2-x1)*.5;return `M${x1} ${y1} C${x1+dx} ${y1},${x2-dx} ${y2},${x2} ${y2}`};
+function gItems(){const l=R().filter(r=>r.cloud===st.cloud);let it;
+  if(st.svc==null)it=groups(l,"svc").map(g=>({kind:"svc",key:g.k,name:g.k,c:g.c,delta:g.delta,sub:g.n+(g.n>1?" res":" res")}));
+  else it=l.filter(r=>r.svc===st.svc).map(r=>({kind:"res",key:r.id,name:r.name,c:rc(r),delta:r.delta,sub:r.env}));
+  return it.sort((a,b)=>b.c-a.c).slice(0,N)}
+function renderGraph(){
+  layout();const P=pos(),keys=Object.keys(CL),items=gItems(),mx=items.length?items[0].c:1,col=CL[st.cloud].c;
+  const ct={};keys.forEach(k=>ct[k]=sum(R().filter(r=>r.cloud===k).map(rc)));const tot=sum(Object.values(ct));
+  const bm=st.range/30;
+  let svg=`<defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g fill="none" stroke-linecap="round">`;
+  keys.forEach((k,i)=>{const on=k===st.cloud;
+    svg+=`<path d="${curve(P.ox+P.or,H/2,P.cl,P.cy(i))}" stroke="${on?CL[k].c:"#9fe9dc"}" stroke-opacity="${on?.9:.18}" stroke-width="${on?2.2:1.2}" vector-effect="non-scaling-stroke" ${on?'class="flow" filter="url(#glow)"':""}/>`});
+  const ci=keys.indexOf(st.cloud);
+  items.forEach((it,i)=>{const on=(it.kind==="svc"&&st.scope==="svc"&&st.svc===it.key)||(it.kind==="res"&&st.res===it.key&&st.scope==="res"),w=1+it.c/mx*2.4;
+    svg+=`<path d="${curve(P.cl+P.cw,P.cy(ci),P.fx(i),P.fy(i))}" stroke="${col}" stroke-opacity="${on?1:.5}" stroke-width="${on?w+1.2:w}" vector-effect="non-scaling-stroke" filter="url(#glow)"/><circle cx="${P.fx(i)}" cy="${P.fy(i)}" r="${M?3:4}" fill="${col}" filter="url(#glow)"/>`});
+  svg+="</g>";const e=$("edges");e.setAttribute("viewBox",`0 0 ${W} ${H}`);e.innerHTML=svg;
+  const od=P.or*2;
+  let h=`<div class="crumb"><button data-c="all">All clouds</button><span>›</span><button data-c="cloud">${CL[st.cloud].name}</button>${st.svc?`<span>›</span><button data-c="svc">${esc(st.svc)}</button>`:""}</div>`;
+  h+=`<div class="node orbwrap" style="left:${pc(P.ox,W)};top:50%"><div class="orb" id="orb" style="width:calc(var(--u)*${od*1.5}px);height:calc(var(--u)*${od*1.5}px)"><div class="orblbl t">Total spend · ${st.range}d<b>${usd(tot)}</b></div><div class="ring"></div><div class="ring b"></div><div class="core" style="width:calc(var(--u)*${od*.78}px);height:calc(var(--u)*${od*.78}px)"></div><div class="orblbl b">3 clouds · ${R().length} resources</div></div></div>`;
+  keys.forEach((k,i)=>{const o=CL[k];
+    h+=`<div class="node glass cloud ${k===st.cloud?"sel":""}" data-cloud="${k}" style="--c:${o.c};left:${pc(P.cl,W)};top:${pc(P.cy(i),H)};width:${pc(P.cw,W)}"><div class="row"><div class="badge" style="--c:${o.c}">${logo(k)}</div><div style="min-width:0"><div class="nm">${o.name}</div><div class="vl">${usd(ct[k])}</div></div></div><div class="mini"><i style="width:${Math.min(ct[k]/(o.budget*bm)*100,100)}%"></i></div></div>`});
+  items.forEach((it,i)=>{const on=(it.kind==="svc"&&st.scope==="svc"&&st.svc===it.key)||(it.kind==="res"&&st.res===it.key&&st.scope==="res");
+    h+=`<div class="node item ${on?"sel":""}" data-kind="${it.kind}" data-key="${esc(it.key)}" style="--c:${col};left:${pc(P.fx(i),W)};top:${pc(P.fy(i),H)};width:${pc(P.fw,W)};animation-delay:${i*35}ms"><div class="t">${esc(it.name)}</div><div class="m"><span style="color:var(--text)">${usd(it.c)}</span>${dl(it.delta)}<span class="tagx">${it.sub}</span>${pips(it.delta)}</div></div>`});
+  if(!items.length)h+=`<div class="empty">No resources match this filter</div>`;
+  $("nodes").innerHTML=h;
+  document.querySelectorAll("[data-cloud]").forEach(n=>n.onclick=()=>selCloud(n.dataset.cloud));
+  document.querySelectorAll(".item").forEach(n=>n.onclick=()=>{n.dataset.kind==="svc"?selSvc(st.cloud,n.dataset.key):selRes(ALL.find(r=>r.id===n.dataset.key))});
+  $("orb").onclick=selAll;
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const c=b.dataset.c;c==="all"?selAll():c==="cloud"?selCloud(st.cloud):selSvc(st.cloud,st.svc)});
+}
+
+/* ---------- table ---------- */
+function tRow(o){const e=expSet();
+  return `<tr class="${o.lv===0?"l0":""} ${o.on?"on":""}" data-sel="${o.sel}"><td><div class="nmcell" style="padding-left:${o.lv*18}px">${o.kids?`<span class="chev" data-tg="${esc(o.key)}">${o.open?"▾":"▸"}</span>`:`<span class="chev"></span>`}${o.badge}${esc(o.name)}</div></td>
+  <td class="n">${usd(o.c)}</td><td><span class="sbar"><i style="width:${Math.min(o.share,100)}%;background:${o.col}"></i></span></td><td class="n">${dl(o.d)}</td><td>${o.mid}</td><td>${pips(o.d)}</td><td class="n">${usd(o.save)}</td></tr>`}
+function metric(x){return st.sort==="delta"?x.delta:st.sort==="save"?x.save:x.c}
+function renderTable(){
+  const q=st.q.trim().toLowerCase(),lst=R(),tot=stats(lst),e=expSet();let h="";
+  h+=tRow({lv:0,key:"all",sel:"all",on:st.scope==="all",name:"All clouds",badge:`<span class="dot" style="background:#9fe9dc"></span>`,c:tot.c,share:100,col:"#9fe9dc",d:tot.delta,mid:lst.length+" resources",save:tot.save});
+  groups(lst,"cloud").sort((a,b)=>metric(b)-metric(a)).forEach(cg=>{
+    const k=cg.k;let cl=cg.l;if(q)cl=cl.filter(r=>(r.name+r.svc+CL[k].name).toLowerCase().includes(q));if(!cl.length)return;
+    const cs=stats(cl),open=e.has(k)||!!q;
+    h+=tRow({lv:1,key:k,sel:"c|"+k,on:st.scope==="cloud"&&st.cloud===k,kids:1,open,name:CL[k].name,badge:`<span class="dot" style="background:${CL[k].c}"></span>`,c:cs.c,share:cs.c/tot.c*100,col:CL[k].c,d:cs.delta,mid:cs.n+" resources",save:cs.save});
+    if(!open)return;
+    groups(cl,"svc").sort((a,b)=>metric(b)-metric(a)).forEach(sg=>{
+      const sk=k+"|"+sg.k,sopen=e.has(sk)||!!q;
+      h+=tRow({lv:2,key:sk,sel:"s|"+k+"|"+sg.k,on:st.scope==="svc"&&st.cloud===k&&st.svc===sg.k,kids:1,open:sopen,name:sg.k,badge:"",c:sg.c,share:sg.c/tot.c*100,col:CL[k].c,d:sg.delta,mid:sg.n+" res",save:sg.save});
+      if(!sopen)return;
+      sg.l.map(r=>({r,c:rc(r),delta:r.delta,save:sv(r)})).sort((a,b)=>metric(b)-metric(a)).forEach(x=>
+        h+=tRow({lv:3,key:x.r.id,sel:"r|"+x.r.id,on:st.scope==="res"&&st.res===x.r.id,name:x.r.name,badge:"",c:x.c,share:x.c/tot.c*100,col:CL[k].c,d:x.delta,mid:`<span class="tagx">${x.r.env}</span>`,save:x.save}))})});
+  $("tb").innerHTML=h;
+  document.querySelectorAll("#tb [data-tg]").forEach(c=>c.onclick=ev=>{ev.stopPropagation();const s=expSet();s.has(c.dataset.tg)?s.delete(c.dataset.tg):s.add(c.dataset.tg);st.exp=[...s];saveHash();renderTable()});
+  document.querySelectorAll("#tb [data-sel]").forEach(t=>t.onclick=()=>{const p=t.dataset.sel.split("|");
+    p[0]==="all"?selAll():p[0]==="c"?selCloud(p[1]):p[0]==="s"?selSvc(p[1],p[2]):selRes(ALL.find(r=>r.id===p[1]))});
+}
+function csv(){const rows=[["cloud","service","resource","env","owner","cost_"+st.range+"d","change_7d_pct","savings_per_month"]];
+  R().forEach(r=>rows.push([r.cloud,r.svc,r.name,r.env,r.owner,rc(r).toFixed(2),r.delta.toFixed(1),sv(r).toFixed(2)]));
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"}));a.download="finops-costs.csv";a.click()}catch(e){}}
+
+/* ---------- panel ---------- */
+function spark(series,color){const n=series.length,b=Math.ceil(n/30),v=[];for(let i=0;i<n;i+=b)v.push(sum(series.slice(i,i+b)));
+  const mx=Math.max(...v)||1,im=v.indexOf(mx),cw=300/v.length;let s=`<svg viewBox="0 0 300 64" width="100%" aria-label="Daily spend">`;
+  v.forEach((x,i)=>{const k=Math.max(1,Math.round(x/mx*14));for(let j=0;j<k;j++)s+=`<circle cx="${cw*i+cw/2}" cy="${60-j*4}" r="${Math.min(1.7,cw/2.6)}" fill="${i===im?"#f5b942":color}" opacity="${i===im?1:.55}"/>`});return s+"</svg>"}
+function title(){if(st.scope==="all")return["Overview","All clouds"];
+  if(st.scope==="cloud")return["Cloud overview",CL[st.cloud].full];
+  if(st.scope==="svc")return[CL[st.cloud].name+" · service",st.svc];
+  const r=ALL.find(x=>x.id===st.res);return[r.svc+" · "+r.env,r.name]}
+function aiText(list,S){
+  if(!list.length)return"No resources match the current filter.";
+  const top=[...list].sort((a,b)=>rc(b)-rc(a))[0],up=[...list].sort((a,b)=>b.delta-a.delta)[0];
+  if(st.scope==="res"){const r=list[0];
+    return r.delta>25?`Spend rose ${r.delta.toFixed(0)}% in the last 7 days against the 7 before. Check recent scaling, data transfer or a new workload on ${r.name}.`
+    :r.env!=="prod"?`Non-production resource. Switching it off outside working hours could save about ${usd(sv(r))} a month.`
+    :`Stable. A ${CL[r.cloud].disc} could trim about 8%, around ${usd(sv(r))} a month.`}
+  return `Biggest driver is ${top.name} at ${usd(rc(top))}, ${(rc(top)/S.c*100).toFixed(0)}% of this scope. Largest rise: ${up.name} (${up.delta>0?"+":""}${up.delta.toFixed(0)}% over 7 days).`}
+const rec=r=>r.delta>25?`Investigate the +${r.delta.toFixed(0)}% spike, then right-size`:r.env!=="prod"?"Schedule off outside working hours":`Apply a ${CL[r.cloud].disc}`;
+function tabsFor(){return st.scope==="res"?[["overview","Overview"],["savings","Savings"]]
+  :[["overview","Overview"],...(st.scope==="svc"?[]:[["services","Services"]]),["resources","Resources"],["anomalies","Anomalies"],["savings","Savings"],["tags","Tags"]]}
+function tabBody(list,S,c){
+  const t=st.tab;
+  if(t==="overview"){const b=st.scope==="cloud"?CL[st.cloud].budget*st.range/30:st.scope==="all"?sum(Object.values(CL).map(o=>o.budget))*st.range/30:0,
+     cl=R().filter(r=>r.cloud===st.cloud),cs=sum(cl.map(rc))||1;
+    const tiles=st.scope==="res"?[["Cost ("+st.range+"d)",usd(S.c)],["Change 7d",(S.delta>0?"+":"")+S.delta.toFixed(0)+"%"],["Owner",list[0]?list[0].owner:"-"],["Savings /mo",usd(S.save)]]
+      :[[ "Resources",S.n],["Cost ("+st.range+"d)",usd(S.c)],[b?"Budget used":"Share of cloud",b?(S.c/b*100).toFixed(0)+"%":(S.c/cs*100).toFixed(0)+"%"],["Savings /mo",usd(S.save)]];
+    return `<div class="tile trend"><div class="l">Daily spend · last ${st.range} days</div><div><span class="big">${usd(S.c)}</span><span class="d ${S.delta>0?"up":"dn"}">${S.delta>0?"▲":"▼"} ${Math.abs(S.delta).toFixed(0)}% vs prior week</span></div>${spark(S.s.slice(-st.range),c)}</div>
+    <div class="g2">${tiles.map(x=>`<div class="tile"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("")}</div>
+    <div class="tile ai"><h3>✦ AI analysis</h3><p>${aiText(list,S)}</p></div>`}
+  if(t==="services"){const g=groups(list,"svc"),mx=g[0]?g[0].c:1;
+    return `<div class="lst">${g.map(x=>`<div class="li"><div class="gr">${esc(x.k)}<small>${x.n} resource${x.n>1?"s":""}</small><div class="bar2"><i style="width:${x.c/mx*100}%;background:${c}"></i></div></div><div class="r">${usd(x.c)}<br>${dl(x.delta)}</div></div>`).join("")||"<p>No data</p>"}</div>`}
+  if(t==="resources"){const rows=[...list].sort((a,b)=>rc(b)-rc(a));
+    return `<input class="search" id="rs" placeholder="Search resources…"><div class="scrollx"><table class="mt"><tr><th>Resource</th><th>Env</th><th class="n">Cost</th><th class="n">7d</th></tr>${rows.map(r=>`<tr data-n="${esc(r.name+" "+r.svc)}"><td>${esc(r.name)}<br><small style="color:var(--mute)">${esc(r.svc)}</small></td><td>${r.env}</td><td class="n">${usd(rc(r))}</td><td class="n">${dl(r.delta)}</td></tr>`).join("")}</table></div>`}
+  if(t==="anomalies"){const a=[...list].filter(r=>r.delta>10).sort((x,y)=>y.delta-x.delta);
+    return a.length?`<div class="lst">${a.map(r=>`<div class="li"><div class="gr">${esc(r.name)}<small>${CL[r.cloud].name} · ${esc(r.svc)} · ${r.env}. ${rec(r)}.</small></div><div class="r">${dl(r.delta)}<br>${pips(r.delta)}</div></div>`).join("")}</div>`:"<p style='color:var(--mute)'>No anomalies in this scope. Nothing rose more than 10% against the previous week.</p>"}
+  if(t==="savings"){const a=[...list].filter(r=>sv(r)>.5).sort((x,y)=>sv(y)-sv(x)).slice(0,10);
+    return `<div class="sim"><div class="l" style="color:var(--mute);font-size:11.5px">Simulate: apply the ticked actions</div><div><b id="simv">${usd(S.save)}</b> saved per month → new run rate <b id="simn"></b></div></div>
+    <div class="lst" id="recs">${a.map(r=>`<label class="li"><input type="checkbox" checked data-s="${sv(r)}"><div class="gr">${esc(r.name)}<small>${rec(r)}</small></div><div class="r">${usd(sv(r))}</div></label>`).join("")||"<p>No savings found.</p>"}</div>`}
+  if(t==="tags"){const bars=(key)=>{const g=groups(list,key),mx=g[0]?g[0].c:1;return g.map(x=>`<div style="margin:7px 0"><div style="display:flex;justify-content:space-between"><span>${esc(x.k)}</span><span>${usd(x.c)}</span></div><div class="bar2"><i style="width:${x.c/mx*100}%;background:${c}"></i></div></div>`).join("")};
+    return `<div class="tile"><div class="l">By environment</div>${bars("env")}</div><div class="tile"><div class="l">By owner tag</div>${bars("owner")}</div>`}
+  return""}
+function renderPanel(){
+  if(!tabsFor().some(x=>x[0]===st.tab))st.tab="overview";
+  const list=scopeList(),S=stats(list),[sub,ttl]=title(),c=st.scope==="all"?"#9fe9dc":CL[st.cloud].c,
+   badge=st.scope==="all"?"<span>◈</span>":logo(st.cloud),
+   status=S.delta>25?["Anomaly","var(--bad)"]:["Healthy","var(--ok)"];
+  $("panel").innerHTML=`<div class="ph"><div class="badge" style="--pc:${c}">${badge}</div><span>${esc(sub)}</span></div>
+   <div><h1>${esc(ttl)}</h1></div><div><span class="chip" style="color:${status[1]}">${status[0]}</span></div>
+   <div class="tabs">${tabsFor().map(x=>`<button data-t="${x[0]}" class="${st.tab===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>
+   <div id="tabbody" style="display:flex;flex-direction:column;gap:12px">${tabBody(list,S,c)}</div>
+   <div class="chat"><div class="log" id="log"></div><form class="ask" id="ask"><input id="q" placeholder="Ask about your cloud costs…" autocomplete="off"><button aria-label="Send">➤</button></form>
+   <div class="sub"><span>Gemini agent · preview</span><span data-a="top 3 resources">Top 3 resources</span><span data-a="where can I save">Where can I save?</span></div></div>`;
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;saveHash();renderPanel()});
+  $("ask").onsubmit=e=>{e.preventDefault();answer($("q").value)};
+  document.querySelectorAll(".sub [data-a]").forEach(s=>s.onclick=()=>answer(s.dataset.a));
+  const rs=$("rs");if(rs)rs.oninput=()=>document.querySelectorAll("tr[data-n]").forEach(t=>t.style.display=t.dataset.n.toLowerCase().includes(rs.value.toLowerCase())?"":"none");
+  if(st.tab==="savings"){const upd=()=>{const on=[...document.querySelectorAll("#recs input:checked")].reduce((a,i)=>a+ +i.dataset.s,0);
+    $("simv").textContent=usd(on);$("simn").textContent=usd(S.c*30/st.range-on)+" / month";};
+    document.querySelectorAll("#recs input").forEach(i=>i.onchange=upd);upd()}
+}
+function answer(q){if(!q.trim())return;const l=q.toLowerCase(),rs=R();let a;
+  const cloud=l.includes("aws")?"aws":l.includes("azure")?"azure":(l.includes("google")||l.includes("gcp"))?"gcp":null;
+  if(cloud){const L=rs.filter(r=>r.cloud===cloud),t=[...L].sort((a,b)=>rc(b)-rc(a))[0];a=t?`${CL[cloud].name}: ${usd(sum(L.map(rc)))} in the last ${st.range} days. Top resource: ${t.name} (${usd(rc(t))}).`:"No data for this filter."}
+  else if(/top|most|expensive/.test(l))a="Top 3: "+[...rs].sort((a,b)=>rc(b)-rc(a)).slice(0,3).map(r=>`${r.name} (${CL[r.cloud].name}, ${usd(rc(r))})`).join("; ")+".";
+  else if(/save|reduce|cut/.test(l))a="Best savings: "+[...rs].sort((a,b)=>sv(b)-sv(a)).slice(0,3).map(r=>`${r.name} ~${usd(sv(r))}/month`).join("; ")+".";
+  else if(/why|rise|spike|jump|increase/.test(l)){const r=[...rs].sort((a,b)=>b.delta-a.delta)[0];a=`${r.name} on ${CL[r.cloud].name} rose ${r.delta.toFixed(0)}% in the last 7 days. It is the biggest jump.`}
+  else a="Try: “top 3 resources”, “why did cost rise”, “where can I save”, or ask about AWS, Azure or Google Cloud.";
+  const g=$("log");g.style.display="block";g.innerHTML=`<div class="q">${esc(q)}</div>${a}`;$("q").value=""}
+
+/* ---------- shell ---------- */
+function renderAll(){
+  document.querySelectorAll("#vseg button").forEach(b=>b.classList.toggle("on",b.dataset.v===st.view));
+  $("range").value=st.range;$("envf").value=st.env;$("tsort").value=st.sort;
+  $("stage").style.display=st.view==="graph"?"block":"none";$("tv").style.display=st.view==="table"?"block":"none";
+  if(st.view==="graph")renderGraph();else renderTable();
+  renderPanel();saveHash()}
+document.querySelectorAll("#vseg button").forEach(b=>b.onclick=()=>{st.view=b.dataset.v;renderAll()});
+$("range").onchange=e=>{st.range=+e.target.value;renderAll()};
+$("envf").onchange=e=>{st.env=e.target.value;if(st.scope==="res")st.scope="svc";renderAll()};
+$("tsort").onchange=e=>{st.sort=e.target.value;renderTable();saveHash()};
+$("tq").oninput=e=>{st.q=e.target.value;renderTable()};
+$("texp").onclick=()=>{const s=new Set();Object.keys(CL).forEach(k=>{s.add(k);Object.keys(SV[k]).forEach(v=>s.add(k+"|"+v))});st.exp=[...s];renderTable();saveHash()};
+$("tcol").onclick=()=>{st.exp=[];renderTable();saveHash()};
+$("tcsv").onclick=csv;
+renderAll();
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(st.view==="graph")renderGraph()},150)});
+</script>
+</body>
+</html>
