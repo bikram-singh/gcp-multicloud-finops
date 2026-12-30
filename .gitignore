@@ -1,0 +1,13 @@
+docs/guide/
+*.docx
+*.tfstate
+*.tfstate.*
+.terraform/
+tfplan
+*.tfplan
+terraform.tfvars
+backend.tf
+*.pem
+.env
+__pycache__/
+node_modules/
