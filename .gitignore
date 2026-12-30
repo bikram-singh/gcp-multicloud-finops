@@ -1,7 +1,6 @@
 docs/guide/
 *.docx
-*.tfstate
-*.tfstate.*
+*.tfstate*
 .terraform/
 tfplan
 *.tfplan
