@@ -17,6 +17,8 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   attribute_mapping = {
     "google.subject"       = "assertion.sub"
     "attribute.repository" = "assertion.repository"
+    "attribute.ref"        = "assertion.ref"
+    "attribute.event_name" = "assertion.event_name"
   }
   attribute_condition = "assertion.repository == \"${var.github_repo}\""
 
@@ -26,17 +28,19 @@ resource "google_iam_workload_identity_pool_provider" "github" {
 }
 
 locals {
-  wif_subject_prefix = "principal://iam.googleapis.com/projects/${var.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}/subject"
+  wif_set_prefix = "principalSet://iam.googleapis.com/projects/${var.project_number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}"
 }
 
+# The provider condition above already limits every token to this repository,
+# so matching on the branch (or the event) here is enough.
 resource "google_service_account_iam_member" "deploy_from_main" {
   service_account_id = google_service_account.deploy.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "${local.wif_subject_prefix}/repo:${var.github_repo}:ref:refs/heads/main"
+  member             = "${local.wif_set_prefix}/attribute.ref/refs/heads/main"
 }
 
 resource "google_service_account_iam_member" "plan_from_pull_request" {
   service_account_id = google_service_account.plan.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "${local.wif_subject_prefix}/repo:${var.github_repo}:pull_request"
+  member             = "${local.wif_set_prefix}/attribute.event_name/pull_request"
 }
