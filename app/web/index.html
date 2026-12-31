@@ -10,7 +10,7 @@
 <body>
 <div class="amb" aria-hidden="true"></div>
 <header>
-  <div class="brand">GCP Multi-Cloud Cost Hub<span>AWS, Azure and Google Cloud</span></div>
+  <div class="brand">GCP Multi-Cloud Cost Hub</div>
   <div class="ctl">
     <div class="seg" id="vseg"><button data-v="graph">Graph</button><button data-v="table">Table</button></div>
     <select class="sel2" id="range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
@@ -83,7 +83,7 @@ function scopeList(){const l=R();
 let W,H,N,M;
 function layout(){M=innerWidth<760;W=M?420:1000;H=M?780:680;N=M?8:12;
   const s=$("stage");s.style.aspectRatio=W+"/"+H;s.style.setProperty("--u",s.clientWidth/W)}
-function pos(n){const P={ox:M?56:100,or:M?52:84,cl:M?126:262,cw:M?92:192,fw:M?168:252,fl0:M?226:540,arc:M?22:150};
+function pos(n){const P={ox:M?56:96,or:M?52:84,cl:M?126:262,cw:M?92:192,fw:M?168:252,fl0:M?226:540,arc:M?22:150};
   const span=Math.min(124,Math.max(n-1,1)*24+8),t=i=>(n>1?-span/2+span*i/(n-1):0)*Math.PI/180;
   P.cy=i=>H/2+(i-1)*H*(M?.2:.22);P.fx=i=>P.fl0+P.arc*Math.cos(t(i));
   P.fy=i=>H/2+(H*.44)*Math.sin(t(i))/Math.sin(62*Math.PI/180);return P}
