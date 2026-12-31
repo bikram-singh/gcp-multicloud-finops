@@ -53,9 +53,9 @@ for(const k in SV)for(const svc in SV[k])SV[k][svc].forEach(([name,env],i)=>{
 const sum=a=>a.reduce((x,y)=>x+y,0),usd=n=>"$"+Math.round(n).toLocaleString(),esc=s=>String(s).replace(/</g,"&lt;");
 const $=id=>document.getElementById(id);
 let st={view:"graph",range:30,env:"all",cloud:"gcp",svc:null,res:null,scope:"cloud",tab:"overview",theme:"graphite",q:"",sort:"cost",exp:["gcp"]};
-try{const h=location.hash.slice(1);if(h)Object.assign(st,JSON.parse(atob(h)))}catch(e){}
+try{const h=location.hash.slice(1);if(h){Object.assign(st,JSON.parse(atob(h)));history.replaceState(null,"",location.pathname)}}catch(e){}
 const expSet=()=>new Set(st.exp);
-function saveHash(){try{const o={...st};delete o.q;history.replaceState(null,"","#"+btoa(JSON.stringify(o)))}catch(e){}}
+function saveHash(){}
 const R=()=>ALL.filter(r=>st.env==="all"||r.env===st.env);
 const rc=r=>sum(r.series.slice(-st.range));
 const rate=r=>r.delta>25?.25:r.env==="prod"?.08:.35;
