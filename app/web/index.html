@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>GCP Cloud Multi-Hub · FinOps</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/500.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/500.css">
 <style>
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
+
 :root{--u:1;--bg:#141517;--s1:#1b1c1f;--s2:#232428;--hair:rgba(236,236,233,.1);--hair2:rgba(236,236,233,.3);
 --tx:#ecece9;--mu:#9a9b9f;--mu2:#6d6e72;--ok:#5bbf8a;--warn:#d9a441;--bad:#e5706a;
 --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace}
@@ -127,6 +129,7 @@ table.tr{width:100%;border-collapse:collapse;min-width:640px}
 @media(max-width:760px){.cloud .nm{display:none}.total .s{display:none}.total .v{font-size:14px}.total .l{display:none}.cloud .vl{font-size:14px}.badge{width:26px;height:26px}.cloud .row{gap:6px}.cloud{padding:8px}}
 footer{text-align:center;color:var(--mu2);font-size:12px;padding:0 24px 24px}
 :focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+.asof{background:none;border:0;font:inherit;color:inherit;cursor:default;display:inline-flex;align-items:center;gap:6px;padding:0}.asof:not(:disabled){cursor:pointer}.asof.live i{background:var(--ok)}.asof b{font-weight:400;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -137,7 +140,7 @@ footer{text-align:center;color:var(--mu2);font-size:12px;padding:0 24px 24px}
     <select class="sel2" id="range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
     <select class="sel2" id="envf"><option value="all">All environments</option><option value="prod">prod</option><option value="stg">stg</option><option value="dev">dev</option><option value="lab">lab</option></select>
     <select class="sel2" id="theme" title="Background options for review"><option value="graphite">Background: Graphite</option><option value="black">Background: Black</option><option value="ink">Background: Ink blue</option></select>
-    <span class="asof"><i></i>Sample data</span>
+    <button class="asof" id="src" type="button" title="Switch between live and sample data"><i></i><b id="srct">Sample data</b></button>
   </div>
 </header>
 <div class="layout">
@@ -354,10 +357,25 @@ $("range").onchange=e=>{st.range=+e.target.value;renderAll()};
 $("envf").onchange=e=>{st.env=e.target.value;if(st.scope==="res")st.scope="svc";renderAll()};
 $("tsort").onchange=e=>{st.sort=e.target.value;renderTable();saveHash()};
 $("tq").oninput=e=>{st.q=e.target.value;renderTable()};
-$("texp").onclick=()=>{const s=new Set();Object.keys(CL).forEach(k=>{s.add(k);Object.keys(SV[k]).forEach(v=>s.add(k+"|"+v))});st.exp=[...s];renderTable();saveHash()};
+$("texp").onclick=()=>{const s=new Set();Object.keys(CL).forEach(k=>{s.add(k);[...new Set(ALL.filter(r=>r.cloud===k).map(r=>r.svc))].forEach(v=>s.add(k+"|"+v))});st.exp=[...s];renderTable();saveHash()};
 $("tcol").onclick=()=>{st.exp=[];renderTable();saveHash()};
 $("tcsv").onclick=csv;
 renderAll();
+/* ---------- live data (falls back to sample data) ---------- */
+const SAMPLE=ALL.slice();let LIVE=null,useLive=false,liveInfo="",liveBud={};const SAMPLEBUD=Object.fromEntries(Object.keys(CL).map(k=>[k,CL[k].budget]));
+function prep(r){const sr=r.series,l7=sum(sr.slice(-7)),p7=sum(sr.slice(-14,-7));
+  return {id:r.cloud+":"+r.name,cloud:r.cloud,svc:r.svc,name:r.name,env:r.env||"prod",owner:r.owner||"platform",series:sr,delta:p7?(l7/p7-1)*100:0}}
+function setData(live){Object.keys(CL).forEach(k=>CL[k].budget=live?(liveBud[k]||0):SAMPLEBUD[k]);ALL.length=0;(live?LIVE:SAMPLE).forEach(r=>ALL.push(r));useLive=live;
+  if(!ALL.some(r=>r.id===st.res))st.res=null;
+  $("srct").textContent=live?"Live data"+liveInfo:"Sample data"+(LIVE?"":" (no live data yet)");
+  $("src").classList.toggle("live",live);$("src").disabled=!LIVE;renderAll()}
+$("src").onclick=()=>{if(LIVE)setData(!useLive)};
+fetch("api/costs",{credentials:"same-origin",headers:{accept:"application/json"}}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{
+  const rows=(j.resources||[]).filter(r=>r.series&&r.series.length>=14&&CL[r.cloud]);
+  if(!rows.length)return;
+  rows.forEach(r=>{while(r.series.length<90)r.series.unshift(0)});
+  LIVE=rows.map(prep);liveBud=j.budgets||{};liveInfo=j.generated?" · "+new Date(j.generated).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+  setData(true)}).catch(()=>{});
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(st.view==="graph")renderGraph()},150)});
 </script>
 </body>
