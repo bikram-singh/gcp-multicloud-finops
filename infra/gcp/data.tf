@@ -29,5 +29,6 @@ resource "google_artifact_registry_repository" "images" {
   repository_id = "multihub-finops"
   location      = var.region
   format        = "DOCKER"
+  description   = "FinOps dashboard images"
   labels        = var.labels
 }

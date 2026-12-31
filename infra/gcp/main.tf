@@ -35,12 +35,12 @@ resource "google_service_account" "api" {
 
 resource "google_service_account" "transfer" {
   account_id   = "sa-finops-transfer"
-  display_name = "FinOps transfer"
+  display_name = "FinOps storage transfer"
 }
 
 resource "google_service_account" "deploy" {
   account_id   = "sa-finops-ci"
-  display_name = "FinOps deploy (GitHub Actions, main branch only)"
+  display_name = "FinOps CI (GitHub Actions)"
 }
 
 resource "google_service_account" "plan" {

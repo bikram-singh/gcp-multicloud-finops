@@ -21,6 +21,8 @@ resource "google_compute_backend_service" "backend" {
   load_balancing_scheme = "EXTERNAL_MANAGED"
   protocol              = "HTTP"
 
+  connection_draining_timeout_sec = 0
+
   backend {
     group = google_compute_region_network_endpoint_group.neg.id
   }
