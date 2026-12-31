@@ -1,0 +1,72 @@
+name: gcp-app-deploy
+
+# Builds the image and updates the Cloud Run service. Runs only on the main branch.
+# Sign-in is keyless (Workload Identity Federation): no key or password is stored in GitHub.
+# `gcloud run services update --image` changes the image and nothing else, so the
+# service keeps its ingress and sign-in settings. The last step fails the run if they drift.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  PROJECT: multicloud-finops
+  REGION: asia-south1
+  SERVICE: multihub-finops-web
+  IMAGE: asia-south1-docker.pkg.dev/multicloud-finops/multihub-finops/web
+
+jobs:
+  deploy:
+    if: ${{ vars.GCP_WIF_PROVIDER != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the Python compiles
+        run: python3 -I -m py_compile app/api/main.py app/api/agent.py
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push the image
+        run: |
+          gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
+          docker build -t "$IMAGE:$GITHUB_SHA" app
+          docker push "$IMAGE:$GITHUB_SHA"
+
+      - name: Update the service
+        run: |
+          gcloud run services update "$SERVICE" \
+            --project="$PROJECT" --region="$REGION" \
+            --image="$IMAGE:$GITHUB_SHA"
+
+      - name: Check ingress and sign-in did not change
+        run: |
+          ingress=$(gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" \
+            --format="value(metadata.annotations['run.googleapis.com/ingress'])")
+          iap=$(gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" \
+            --format="value(metadata.annotations['run.googleapis.com/iap-enabled'])")
+          echo "ingress=$ingress iap=$iap"
+          if [ "$ingress" != "internal-and-cloud-load-balancing" ]; then
+            echo "Ingress is not internal-and-cloud-load-balancing. Fix it in the console."; exit 1
+          fi
+          if [ "$iap" = "true" ]; then
+            echo "IAP is on at Cloud Run. It must be on the load balancer only."; exit 1
+          fi

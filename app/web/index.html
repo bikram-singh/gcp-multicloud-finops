@@ -32,6 +32,7 @@
 </div>
 <footer>Amounts in USD, before credits.</footer>
 <script>
+var useLive=false;
 const CL={aws:{name:"AWS",full:"Amazon Web Services",c:"#e8952f",ab:"AWS",budget:650,disc:"Savings Plan"},
           azure:{name:"Azure",full:"Microsoft Azure",c:"#4a93dd",ab:"AZ",budget:520,disc:"Reservation"},
           gcp:{name:"Google Cloud",full:"Google Cloud",c:"#46b97d",ab:"GCP",budget:850,disc:"committed use discount"}};
@@ -115,7 +116,7 @@ function renderGraph(){
     h+=`<div class="node item ${on?"sel":""}" data-kind="${it.kind}" data-key="${esc(it.key)}" style="left:${pc(P.fx(i),W)};top:${pc(P.fy(i),H)};width:${pc(P.fw,W)}"><div class="t">${esc(it.name)}</div><div class="m"><span class="mono" style="color:var(--tx)">${usd(it.c)}</span>${dl(it.delta)}<span>${it.sub}</span>${sdot(it.delta)}</div></div>`});
   if(!items.length)h+=`<div class="empty">No resources match this filter</div>`;
   $("nodes").innerHTML=h;
-  document.querySelectorAll("[data-cloud]").forEach(n=>n.onclick=()=>selCloud(n.dataset.cloud));
+  document.querySelectorAll(".cloud[data-cloud]").forEach(n=>n.onclick=()=>selCloud(n.dataset.cloud));
   document.querySelectorAll(".item").forEach(n=>n.onclick=()=>{n.dataset.kind==="svc"?selSvc(st.cloud,n.dataset.key):selRes(ALL.find(r=>r.id===n.dataset.key))});
   $("orb").onclick=selAll;
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const c=b.dataset.c;c==="all"?selAll():c==="cloud"?selCloud(st.cloud):selSvc(st.cloud,st.svc)});
@@ -200,8 +201,8 @@ function renderPanel(){
    <div><h1>${esc(ttl)}</h1></div><div><span class="state"><i style="background:${status[1]}"></i>${status[0]}</span></div>
    <div class="tabs">${tabsFor().map(x=>`<button data-t="${x[0]}" class="${st.tab===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>
    <div id="tabbody" style="display:flex;flex-direction:column;gap:12px">${tabBody(list,S,c)}</div>
-   <div class="chat"><div class="log" id="log"></div><form class="ask" id="ask"><input id="q" placeholder="Ask a question" autocomplete="off"><button>Ask</button></form>
-   <div class="sub"><span>Sample answers, to be replaced by the Gemini agent</span><span data-a="top 3 resources">Top 3 resources</span><span data-a="where can I save">Where can I save?</span></div></div>`;
+   <div class="chat"><div class="log" id="log"></div><form class="ask" id="ask"><input id="q" placeholder="${useLive?"Ask Gemini about your costs":"Ask a question (sample answers)"}" maxlength="300" autocomplete="off" aria-label="Question about your costs"><button>Ask</button></form>
+   <div class="sub"><span data-a="What are my top 3 resources?">Top 3 resources</span><span data-a="Why did cost change this week?">Why did cost change?</span><span data-a="Which resources have no owner tag?">No owner tag</span></div></div>`;
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;saveHash();renderPanel()});
   $("ask").onsubmit=e=>{e.preventDefault();answer($("q").value)};
   document.querySelectorAll(".sub [data-a]").forEach(s=>s.onclick=()=>answer(s.dataset.a));
@@ -210,14 +211,24 @@ function renderPanel(){
     $("simv").textContent=usd(on);$("simn").textContent=usd(S.c*30/st.range-on)+" / month";};
     document.querySelectorAll("#recs input").forEach(i=>i.onchange=upd);upd()}
 }
-function answer(q){if(!q.trim())return;const l=q.toLowerCase(),rs=R();let a;
+function localAnswer(q){const l=q.toLowerCase(),rs=R();
   const cloud=l.includes("aws")?"aws":l.includes("azure")?"azure":(l.includes("google")||l.includes("gcp"))?"gcp":null;
-  if(cloud){const L=rs.filter(r=>r.cloud===cloud),t=[...L].sort((a,b)=>rc(b)-rc(a))[0];a=t?`${CL[cloud].name}: ${usd(sum(L.map(rc)))} in the last ${st.range} days. Top resource: ${t.name} (${usd(rc(t))}).`:"No data for this filter."}
-  else if(/top|most|expensive/.test(l))a="Top 3: "+[...rs].sort((a,b)=>rc(b)-rc(a)).slice(0,3).map(r=>`${r.name} (${CL[r.cloud].name}, ${usd(rc(r))})`).join("; ")+".";
-  else if(/save|reduce|cut/.test(l))a="Best savings: "+[...rs].sort((a,b)=>sv(b)-sv(a)).slice(0,3).map(r=>`${r.name} ~${usd(sv(r))}/month`).join("; ")+".";
-  else if(/why|rise|spike|jump|increase/.test(l)){const r=[...rs].sort((a,b)=>b.delta-a.delta)[0];a=`${r.name} on ${CL[r.cloud].name} rose ${r.delta.toFixed(0)}% in the last 7 days. It is the biggest jump.`}
-  else a="Try: “top 3 resources”, “why did cost rise”, “where can I save”, or ask about AWS, Azure or Google Cloud.";
-  const g=$("log");g.style.display="block";g.innerHTML=`<div class="q">${esc(q)}</div>${a}`;$("q").value=""}
+  if(cloud){const L=rs.filter(r=>r.cloud===cloud),t=[...L].sort((a,b)=>rc(b)-rc(a))[0];return t?`${CL[cloud].name}: ${usd(sum(L.map(rc)))} in the last ${st.range} days. Top resource: ${t.name} (${usd(rc(t))}).`:"No data for this filter."}
+  if(/top|most|expensive/.test(l))return "Top 3: "+[...rs].sort((a,b)=>rc(b)-rc(a)).slice(0,3).map(r=>`${r.name} (${CL[r.cloud].name}, ${usd(rc(r))})`).join("; ")+".";
+  if(/save|reduce|cut/.test(l))return "Best savings: "+[...rs].sort((a,b)=>sv(b)-sv(a)).slice(0,3).map(r=>`${r.name} ~${usd(sv(r))}/month`).join("; ")+".";
+  if(/owner|tag/.test(l)){const u=rs.filter(r=>!r.owner||r.env==="untagged");return `${u.length} resources have no owner or environment tag.`}
+  if(/why|rise|spike|jump|increase|change/.test(l)){const r=[...rs].sort((a,b)=>b.delta-a.delta)[0];return `${r.name} on ${CL[r.cloud].name} changed ${r.delta.toFixed(0)}% in the last 7 days. It is the biggest move.`}
+  return "Try: top 3 resources, why did cost change, or ask about AWS, Azure or Google Cloud."}
+function showAnswer(q,a){const g=$("log");g.style.display="block";g.replaceChildren();
+  const d=document.createElement("div");d.className="q";d.textContent=q;g.append(d,document.createTextNode(a));g.scrollIntoView({block:"nearest"})}
+let asking=false;
+async function answer(q){q=q.trim();if(!q||asking)return;$("q").value="";
+  if(!useLive){showAnswer(q,localAnswer(q));return}
+  asking=true;$("ask").classList.add("busy");showAnswer(q,"Thinking...");
+  try{const r=await fetch("api/ask",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({question:q.slice(0,300)})});
+    const j=await r.json().catch(()=>({}));showAnswer(q,r.ok&&j.answer?j.answer:(j.error||"The ask box could not answer right now."))}
+  catch(e){showAnswer(q,"The ask box could not answer right now.")}
+  finally{asking=false;const f=$("ask");if(f)f.classList.remove("busy")}}
 
 /* ---------- shell ---------- */
 function renderAll(){
@@ -239,7 +250,7 @@ $("tcol").onclick=()=>{st.exp=[];renderTable();saveHash()};
 $("tcsv").onclick=csv;
 renderAll();
 /* ---------- live data (falls back to sample data) ---------- */
-const SAMPLE=ALL.slice();let LIVE=null,useLive=false,liveInfo="",liveBud={};const SAMPLEBUD=Object.fromEntries(Object.keys(CL).map(k=>[k,CL[k].budget]));
+const SAMPLE=ALL.slice();let LIVE=null,liveInfo="",liveBud={};const SAMPLEBUD=Object.fromEntries(Object.keys(CL).map(k=>[k,CL[k].budget]));
 function prep(r){const sr=r.series,l7=sum(sr.slice(-7)),p7=sum(sr.slice(-14,-7));
   return {id:r.cloud+":"+r.name,cloud:r.cloud,svc:r.svc,name:r.name,env:r.env||"prod",owner:r.owner||"platform",series:sr,delta:p7?(l7/p7-1)*100:0}}
 function setData(live){Object.keys(CL).forEach(k=>CL[k].budget=live?(liveBud[k]||0):SAMPLEBUD[k]);ALL.length=0;(live?LIVE:SAMPLE).forEach(r=>ALL.push(r));useLive=live;

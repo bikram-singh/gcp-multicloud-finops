@@ -1,4 +1,4 @@
-﻿"""GCP Multi-Cloud Cost Hub: serves the dashboard and /api/costs.
+"""GCP Multi-Cloud Cost Hub: serves the dashboard, /api/costs and /api/ask.
 
 One small Cloud Run service. IAP (switched on at the service) decides who gets in.
 The dashboard falls back to sample data when /api/costs has nothing yet.
@@ -9,7 +9,7 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 PROJECT = os.environ.get("BQ_PROJECT", "multicloud-finops")
@@ -78,16 +78,52 @@ def build():
             "resources": resources}
 
 
-@app.get("/api/costs")
-def costs():
+def cached_body():
     now = time.time()
     if _cache["body"] is None or now - _cache["at"] > TTL:
+        _cache["body"], _cache["at"] = build(), now
+    return _cache["body"]
+
+
+@app.get("/api/costs")
+def costs():
+    try:
+        return jsonify(cached_body())
+    except Exception:  # view not built yet, no permission, etc.
+        app.logger.exception("cost query failed")
+        return jsonify(error="no data yet"), 503
+
+
+ASK_MAX_CHARS = 300
+ASK_PER_MINUTE = int(os.environ.get("ASK_PER_MINUTE", "12"))
+_asks = []  # timestamps of recent questions on this instance
+
+
+@app.post("/api/ask")
+def ask_route():
+    """Cost agent. Same-origin JSON only, short questions, rate limited."""
+    if os.environ.get("ASK_ENABLED", "1") != "1":
+        return jsonify(error="The ask box is switched off."), 503
+    if request.mimetype != "application/json" or (request.content_length or 0) > 2048:
+        return jsonify(error="Send a short JSON question."), 400
+    q = (request.get_json(silent=True) or {}).get("question")
+    if not isinstance(q, str) or not q.strip() or len(q) > ASK_MAX_CHARS:
+        return jsonify(error=f"Ask in up to {ASK_MAX_CHARS} characters."), 400
+    now = time.time()
+    _asks[:] = [t for t in _asks if now - t < 60]
+    if len(_asks) >= ASK_PER_MINUTE:
+        return jsonify(error="Too many questions. Try again in a minute."), 429
+    _asks.append(now)
+    try:
         try:
-            _cache["body"], _cache["at"] = build(), now
-        except Exception:  # view not built yet, no permission, etc.
-            app.logger.exception("cost query failed")
-            return jsonify(error="no data yet"), 503
-    return jsonify(_cache["body"])
+            from api import agent  # gunicorn api.main:app
+        except ImportError:
+            import agent  # python main.py
+        answer = agent.ask(q.strip(), cached_body())
+    except Exception:
+        app.logger.exception("ask failed")
+        return jsonify(error="The ask box could not answer right now."), 503
+    return jsonify(answer=answer or "I could not find an answer in the cost data.")
 
 
 @app.get("/healthz")
