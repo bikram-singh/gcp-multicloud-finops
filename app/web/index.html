@@ -177,7 +177,7 @@ function tabBody(list,S,c){
      cl=R().filter(r=>r.cloud===st.cloud),cs=sum(cl.map(rc))||1;
     const tiles=st.scope==="res"?[["Cost ("+st.range+"d)",usd(S.c)],["Change 7d",(S.delta>0?"+":"")+S.delta.toFixed(0)+"%"],["Owner",list[0]?list[0].owner:"-"],["Savings /mo",usd(S.save)]]
       :[[ "Resources",S.n],["Cost ("+st.range+"d)",usd(S.c)],[b?"Budget used":"Share of all clouds",b?(S.c/b*100).toFixed(0)+"%":(S.c/(sum(R().map(rc))||1)*100).toFixed(0)+"%"],["Savings /mo",usd(S.save)]];
-    return `<div class="tile trend"><div class="l">Daily spend, last ${st.range} days</div><div style="margin:8px 0 16px"><span class="big mono">${usd(S.c)}</span><span class="d ${S.delta>0?"up":"dn"} mono">${S.delta>0?"+":"−"}${Math.abs(S.delta).toFixed(0)}% vs previous 7 days</span></div>${lineChart(S.s.slice(-st.range),c)}</div>
+    return `<div class="tile trend"><div class="l">Daily spend, last ${st.range} days</div><div style="margin:8px 0 16px"><span class="big mono">${usd(S.c)}</span><span class="d ${Math.round(S.delta)>0?"up":Math.round(S.delta)<0?"dn":""} mono">${Math.round(S.delta)===0?"Flat vs previous 7 days":(S.delta>0?"+":"−")+Math.abs(S.delta).toFixed(0)+"% vs previous 7 days"}</span></div>${lineChart(S.s.slice(-st.range),c)}</div>
     <div class="g2">${tiles.map(x=>`<div class="tile"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("")}</div>
     <div class="tile ai"><h3>Analysis</h3><p>${aiText(list,S)}</p></div>`}
   if(t==="services"){const g=groups(list,"svc"),mx=g[0]?g[0].c:1;
