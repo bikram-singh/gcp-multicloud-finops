@@ -4,135 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>GCP Cloud Multi-Hub · FinOps</title>
-<style>
-@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
-
-:root{--u:1;--bg:#141517;--s1:#1b1c1f;--s2:#232428;--hair:rgba(236,236,233,.1);--hair2:rgba(236,236,233,.3);
---tx:#ecece9;--mu:#9a9b9f;--mu2:#6d6e72;--ok:#5bbf8a;--warn:#d9a441;--bad:#e5706a;
---sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace}
-*{box-sizing:border-box}
-html{color-scheme:dark}
-html[data-theme=black]{--bg:#09090a;--s1:#121214;--s2:#1a1a1d}
-html[data-theme=ink]{--bg:#0d1117;--s1:#141a22;--s2:#1b2330;--hair:rgba(220,230,245,.1);--hair2:rgba(220,230,245,.3)}
-html,body{margin:0;min-height:100%}
-body{background:var(--bg);color:var(--tx);font:400 14px/1.45 var(--sans)}
-button,select,input{font:inherit;color:inherit}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;flex-wrap:wrap;border-bottom:1px solid var(--hair)}
-.brand{font-weight:500;font-size:16px}.brand span{color:var(--mu);font-weight:400;margin-left:8px}
-.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.seg{display:inline-flex;border:1px solid var(--hair);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:none;color:var(--mu);padding:8px 16px;cursor:pointer;transition:background-color .15s,color .15s}
-.seg button.on{background:var(--s2);color:var(--tx)}
-.sel2{border:1px solid var(--hair);background:var(--s1);border-radius:8px;padding:8px 12px;cursor:pointer}
-.sel2 option{background:var(--s1)}
-.asof{display:flex;align-items:center;gap:8px;color:var(--mu);font-size:12px;margin-left:8px}
-.asof i{width:6px;height:6px;border-radius:50%;background:var(--warn)}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;padding:24px;align-items:start;max-width:1600px;margin:auto}
-@media(max-width:900px){.layout{grid-template-columns:1fr;padding:16px}}
-.stage{position:relative;width:100%}
-#edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.node{position:absolute;transform:translateY(-50%)}
-.card{background:var(--s1);border:1px solid var(--hair);border-radius:12px}
-.cloud{cursor:pointer;padding:calc(var(--u)*12px) calc(var(--u)*16px);transition:background-color .15s,border-color .15s}
-.cloud:hover{background:var(--s2)}
-.cloud.sel{background:var(--s2);border-color:var(--hair2)}
-.cloud .nm{display:flex;align-items:center;gap:8px;font-size:max(11px,calc(var(--u)*13px));color:var(--mu)}
-.dotc{width:8px;height:8px;border-radius:50%;flex:none}
-.cloud .vl{font-size:max(16px,calc(var(--u)*24px));font-weight:500;line-height:1.2;margin-top:2px}
-.cloud .mini{height:2px;background:var(--hair);margin-top:calc(var(--u)*10px)}
-.cloud .mini i{display:block;height:100%;background:var(--tx)}
-.badge{flex:none;width:max(28px,calc(var(--u)*36px));height:max(28px,calc(var(--u)*36px));border-radius:50%;background:#f1f0ec;display:grid;place-items:center;font-size:max(9px,calc(var(--u)*10px));color:#3a3b3f;font-weight:500;overflow:hidden}
-.badge img{width:60%;height:60%;object-fit:contain}
-.badge img.full{width:100%;height:100%}
-.badge{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
-.cloud .row{display:flex;align-items:center;gap:calc(var(--u)*12px)}
-.item{cursor:pointer;padding:calc(var(--u)*8px) calc(var(--u)*12px);border-radius:8px;border:1px solid transparent;background:var(--bg);transition:background-color .15s,border-color .15s;animation:fade .25s both}
-.item:hover,.item.sel{background:var(--s2);border-color:var(--hair2)}
-.item .t{font-size:max(10.5px,calc(var(--u)*13px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item .m{display:flex;align-items:center;gap:calc(var(--u)*8px);font-size:max(9.5px,calc(var(--u)*11px));color:var(--mu);margin-top:2px;white-space:nowrap}
-.sd{width:6px;height:6px;border-radius:50%;display:inline-block;flex:none}
-@keyframes fade{from{opacity:0}to{opacity:1}}
-.up{color:var(--bad)}.dn{color:var(--ok)}
-.total{cursor:pointer;transform:translate(-50%,-50%)}
-.total svg{position:absolute;inset:0;width:100%;height:100%}
-.total .tx{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
-.total .l{font-size:max(9.5px,calc(var(--u)*11px));color:var(--mu)}
-.total .v{font-size:max(16px,calc(var(--u)*28px));font-weight:500}
-.total .s{font-size:max(9px,calc(var(--u)*11px));color:var(--mu)}
-.crumb{position:absolute;left:0;top:0;z-index:3;display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}
-.crumb button{border:0;background:none;color:var(--mu);cursor:pointer;padding:4px 0;transition:color .15s}
-.crumb button:hover{color:var(--tx)}.crumb button.cur{color:var(--tx)}
-.crumb span{color:var(--mu2)}
-.empty{position:absolute;left:55%;top:48%;color:var(--mu)}
-/* table */
-.tv{padding:16px}
-.tbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-.tbar input{flex:1;min-width:140px;border:1px solid var(--hair);background:var(--bg);border-radius:8px;padding:8px 12px;outline:none}
-.tbar input:focus,.search:focus,.ask input:focus{border-color:var(--hair2)}
-.tbar button{border:1px solid var(--hair);background:none;border-radius:8px;padding:8px 12px;cursor:pointer;transition:background-color .15s}
-.tbar button:hover{background:var(--s2)}
-.scrollx{overflow-x:auto}
-table.tr{width:100%;border-collapse:collapse;min-width:640px}
-.tr th{color:var(--mu);font-weight:400;font-size:12px;text-align:left;padding:8px;border-bottom:1px solid var(--hair);white-space:nowrap}
-.tr td{padding:8px;border-bottom:1px solid var(--hair);white-space:nowrap;font-size:13px;height:40px}
-.tr th.n,.tr td.n{text-align:right}
-.tr tr[data-sel]{cursor:pointer}.tr tr[data-sel]:hover{background:var(--s2)}
-.tr tr.on{background:var(--s2)}
-.tr tr.l0 td{font-weight:500}
-.nmcell{display:flex;align-items:center;gap:8px}
-.chev{display:inline-block;width:16px;text-align:center;color:var(--mu);cursor:pointer;user-select:none}
-.sbar{display:inline-block;width:72px;height:4px;background:var(--hair);vertical-align:middle}
-.sbar i{display:block;height:100%}
-.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
-.stt{display:inline-flex;align-items:center;gap:8px;color:var(--mu)}
-/* panel */
-.panel{padding:20px;display:flex;flex-direction:column;gap:16px;max-height:calc(100vh - 100px);overflow:auto;position:sticky;top:16px;min-height:560px;border-radius:14px}
-@media(max-width:900px){.panel{max-height:none;position:static}}
-.ph{display:flex;align-items:center;gap:12px;color:var(--mu);font-size:13px}
-.panel h1{font-size:20px;line-height:1.25;margin:0;font-weight:500}
-.state{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mu)}
-.state i{width:8px;height:8px;border-radius:50%}
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--hair);overflow-x:auto;scrollbar-width:none}
-.tabs button{border:0;background:none;color:var(--mu);padding:8px 10px;cursor:pointer;white-space:nowrap;border-bottom:1px solid transparent;margin-bottom:-1px;transition:color .15s}
-.tabs button:hover{color:var(--tx)}
-.tabs button.on{color:var(--tx);border-bottom-color:var(--tx)}
-.tile{background:var(--bg);border:1px solid var(--hair);border-radius:12px;padding:16px}
-.tile .l{color:var(--mu);font-size:12px}.tile .v{font-size:20px;font-weight:500;margin-top:4px}
-.big{font-size:28px;font-weight:500}.d{font-size:13px;margin-left:8px}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.ai h3{margin:0 0 8px;font-size:13px;color:var(--mu);font-weight:400}.ai p{margin:0;font-size:14px}
-.lst{display:flex;flex-direction:column;gap:8px}
-.li{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--hair);border-radius:8px;padding:12px;font-size:13px}
-.li .gr{flex:1;min-width:0}.li .gr small{display:block;color:var(--mu);font-size:12px;white-space:normal;margin-top:2px}
-.li .r{text-align:right;white-space:nowrap}
-.mt{width:100%;border-collapse:collapse;font-size:13px}
-.mt th{color:var(--mu);font-weight:400;text-align:left;padding:8px 4px;white-space:nowrap;font-size:12px}
-.mt td{padding:8px 4px;border-top:1px solid var(--hair)}.mt .n{text-align:right}
-.search{width:100%;border:1px solid var(--hair);background:var(--bg);border-radius:8px;padding:8px 12px;outline:none;margin-bottom:8px}
-.bar2{height:2px;background:var(--hair);margin-top:8px}.bar2 i{display:block;height:100%}
-.sim{background:var(--s2);border:1px solid var(--hair);border-radius:12px;padding:16px}
-.sim b{font-size:20px;font-weight:500}
-.chat{margin-top:auto;display:flex;flex-direction:column;gap:12px;padding-top:8px}
-.log{font-size:13px;background:var(--bg);border:1px solid var(--hair);border-radius:8px;padding:12px;display:none}
-.log .q{color:var(--mu);margin-bottom:4px}
-.ask{display:flex;gap:8px}
-.ask input{flex:1;border:1px solid var(--hair);background:var(--bg);border-radius:8px;padding:10px 12px;outline:none;min-width:0}
-.ask button{border:0;border-radius:8px;padding:0 16px;background:var(--tx);color:var(--bg);cursor:pointer;font-weight:500}
-.sub{display:flex;gap:16px;font-size:12px;color:var(--mu);flex-wrap:wrap}
-.sub [data-a]{cursor:pointer;text-decoration:underline;text-decoration-color:var(--hair2);text-underline-offset:3px}
-.sub [data-a]:hover{color:var(--tx)}
-@media(max-width:760px){.cloud .nm{display:none}.total .s{display:none}.total .v{font-size:14px}.total .l{display:none}.cloud .vl{font-size:14px}.badge{width:26px;height:26px}.cloud .row{gap:6px}.cloud{padding:8px}}
-footer{text-align:center;color:var(--mu2);font-size:12px;padding:0 24px 24px}
-:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
-.asof{background:none;border:0;font:inherit;color:inherit;cursor:default;display:inline-flex;align-items:center;gap:6px;padding:0}.asof:not(:disabled){cursor:pointer}.asof.live i{background:var(--ok)}.asof b{font-weight:400;color:var(--mu)}
-</style>
+<title>GCP Cloud Multi-Hub, FinOps</title>
+<link rel="stylesheet" href="design.css">
 </head>
 <body>
+<div class="amb" aria-hidden="true"></div>
 <header>
   <div class="brand">GCP Cloud Multi-Hub<span>FinOps</span></div>
   <div class="ctl">
@@ -154,7 +30,7 @@ footer{text-align:center;color:var(--mu2);font-size:12px;padding:0 24px 24px}
   </div>
   <aside class="panel card" id="panel"></aside>
 </div>
-<footer>Sample data. Logos load from assets/logos/aws.svg, azure.svg and gcp.svg.</footer>
+<footer>Amounts in USD, before credits.</footer>
 <script>
 const CL={aws:{name:"AWS",full:"Amazon Web Services",c:"#e8952f",ab:"AWS",budget:650,disc:"Savings Plan"},
           azure:{name:"Azure",full:"Microsoft Azure",c:"#4a93dd",ab:"AZ",budget:520,disc:"Reservation"},
@@ -219,13 +95,13 @@ function gItems(){const l=R().filter(r=>r.cloud===st.cloud);let it;
   return it.sort((a,b)=>b.c-a.c).slice(0,N)}
 function totalRing(ct,tot){const C=2*Math.PI*112;let off=0,a="";
   Object.keys(CL).forEach(k=>{const sh=tot?ct[k]/tot:0,len=Math.max(sh*C-4,0);a+=`<circle cx="130" cy="130" r="112" stroke="${CL[k].c}" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}"/>`;off+=sh*C});
-  return `<svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="104" style="fill:var(--s1)" stroke="rgba(236,236,233,.1)"/><g fill="none" stroke-width="10" transform="rotate(-90 130 130)">${a}</g></svg>`}
+  return `<svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="92" fill="none" stroke="rgba(255,255,255,.08)"/><g fill="none" stroke-width="10" transform="rotate(-90 130 130)">${a}</g></svg>`}
 function renderGraph(){
   layout();const items=gItems(),P=pos(items.length),keys=Object.keys(CL),mx=items.length?items[0].c:1,col=CL[st.cloud].c;
   const ct={};keys.forEach(k=>ct[k]=sum(R().filter(r=>r.cloud===k).map(rc)));const tot=sum(Object.values(ct)),bm=st.range/30;
   let svg=`<g fill="none" stroke-linecap="round">`;
   keys.forEach((k,i)=>{const on=k===st.cloud;
-    svg+=`<path d="${curve(P.ox+P.or,H/2,P.cl,P.cy(i))}" stroke="${on?CL[k].c:"#ecece9"}" stroke-opacity="${on?.7:.12}" stroke-width="${on?2:1}" vector-effect="non-scaling-stroke"/>`});
+    svg+=`<path d="${curve(P.ox+P.or,H/2,P.cl,P.cy(i))}" stroke="${on?CL[k].c:"#e9ebee"}" stroke-opacity="${on?.7:.12}" stroke-width="${on?2:1}" vector-effect="non-scaling-stroke"/>`});
   const ci=keys.indexOf(st.cloud);
   items.forEach((it,i)=>{const on=(it.kind==="svc"&&st.scope==="svc"&&st.svc===it.key)||(it.kind==="res"&&st.res===it.key&&st.scope==="res"),w=1+it.c/mx*2.4;
     svg+=`<path d="${curve(P.cl+P.cw,P.cy(ci),P.fx(i),P.fy(i))}" stroke="${col}" stroke-opacity="${on?1:.45}" stroke-width="${on?w+1:w}" vector-effect="non-scaling-stroke"/><circle cx="${P.fx(i)}" cy="${P.fy(i)}" r="${M?2.5:3}" fill="${col}"/>`});
@@ -247,12 +123,12 @@ function renderGraph(){
 
 /* ---------- table ---------- */
 function tRow(o){const e=expSet();
-  return `<tr class="${o.lv===0?"l0":""} ${o.on?"on":""}" data-sel="${o.sel}"><td><div class="nmcell" style="padding-left:${o.lv*18}px">${o.kids?`<span class="chev" data-tg="${esc(o.key)}">${o.open?"▾":"▸"}</span>`:`<span class="chev"></span>`}${o.badge}${esc(o.name)}</div></td>
+  return `<tr class="${o.lv===0?"l0":""} ${o.on?"on":""}" data-sel="${o.sel}"><td><div class="nmcell" style="padding-left:${o.lv*16}px">${o.kids?`<span class="chev" data-tg="${esc(o.key)}">${o.open?"▾":"▸"}</span>`:`<span class="chev"></span>`}${o.badge}${esc(o.name)}</div></td>
   <td class="n">${usd(o.c)}</td><td><span class="sbar"><i style="width:${Math.min(o.share,100)}%;background:${o.col}"></i></span></td><td class="n">${dl(o.d)}</td><td>${o.mid}</td><td>${pips(o.d)}</td><td class="n">${usd(o.save)}</td></tr>`}
 function metric(x){return st.sort==="delta"?x.delta:st.sort==="save"?x.save:x.c}
 function renderTable(){
   const q=st.q.trim().toLowerCase(),lst=R(),tot=stats(lst),e=expSet();let h="";
-  h+=tRow({lv:0,key:"all",sel:"all",on:st.scope==="all",name:"All clouds",badge:`<span class="dot" style="background:#ecece9"></span>`,c:tot.c,share:100,col:"#ecece9",d:tot.delta,mid:lst.length+" resources",save:tot.save});
+  h+=tRow({lv:0,key:"all",sel:"all",on:st.scope==="all",name:"All clouds",badge:`<span class="dot" style="background:#ecece9"></span>`,c:tot.c,share:100,col:"#e9ebee",d:tot.delta,mid:lst.length+" resources",save:tot.save});
   groups(lst,"cloud").sort((a,b)=>metric(b)-metric(a)).forEach(cg=>{
     const k=cg.k;let cl=cg.l;if(q)cl=cl.filter(r=>(r.name+r.svc+CL[k].name).toLowerCase().includes(q));if(!cl.length)return;
     const cs=stats(cl),open=e.has(k)||!!q;
@@ -274,15 +150,15 @@ function csv(){const rows=[["cloud","service","resource","env","owner","cost_"+s
   try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"}));a.download="finops-costs.csv";a.click()}catch(e){}}
 
 /* ---------- panel ---------- */
-function lineChart(series,color){const n=series.length,Wd=320,Hd=124,pl=38,pr=6,pt=8,pb=20,mx=Math.max(...series)*1.1||1;
-  const x=i=>pl+(Wd-pl-pr)*(n>1?i/(n-1):0),y=v=>pt+(Hd-pt-pb)*(1-v/mx),tf='style="font-family:var(--mono)" fill="#6d6e72" font-size="9"';
-  let g="";[0,.5,1].forEach(f=>{const yy=pt+(Hd-pt-pb)*(1-f);g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${yy}" y2="${yy}" stroke="rgba(236,236,233,.1)"/><text x="${pl-6}" y="${yy+3}" text-anchor="end" ${tf}>$${Math.round(mx*f)}</text>`});
+function lineChart(series,color){const n=series.length,Wd=336,Hd=136,pl=40,pr=6,pt=8,pb=20,mx=Math.max(...series)*1.1||1;
+  const x=i=>pl+(Wd-pl-pr)*(n>1?i/(n-1):0),y=v=>pt+(Hd-pt-pb)*(1-v/mx),tf='fill="#7e848e" font-size="12" font-family="IBM Plex Sans,sans-serif"';
+  let g="";[0,.5,1].forEach(f=>{const yy=pt+(Hd-pt-pb)*(1-f);g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.08)"/><text x="${pl-8}" y="${yy+3}" text-anchor="end" ${tf}>$${Math.round(mx*f)}</text>`});
   const pts=series.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`),k=Math.max(n-7,0);
   return `<svg viewBox="0 0 ${Wd} ${Hd}" width="100%" role="img" aria-label="Daily spend">${g}${k>0?`<polyline points="${pts.slice(0,k+1).join(" ")}" fill="none" stroke="${color}" stroke-opacity=".45" stroke-width="1.5"/>`:""}<polyline points="${pts.slice(k).join(" ")}" fill="none" stroke="${color}" stroke-width="2"/><text x="${pl}" y="${Hd-4}" ${tf}>${n} days ago</text><text x="${Wd-pr}" y="${Hd-4}" text-anchor="end" ${tf}>today</text></svg>`}
 function title(){if(st.scope==="all")return["Overview","All clouds"];
   if(st.scope==="cloud")return["Cloud overview",CL[st.cloud].full];
-  if(st.scope==="svc")return[CL[st.cloud].name+" · service",st.svc];
-  const r=ALL.find(x=>x.id===st.res);return[r.svc+" · "+r.env,r.name]}
+  if(st.scope==="svc")return[CL[st.cloud].name+" service",st.svc];
+  const r=ALL.find(x=>x.id===st.res);return[r.svc+", "+r.env,r.name]}
 function aiText(list,S){
   if(!list.length)return"No resources match the current filter.";
   const top=[...list].sort((a,b)=>rc(b)-rc(a))[0],up=[...list].sort((a,b)=>b.delta-a.delta)[0];
@@ -299,25 +175,25 @@ function tabBody(list,S,c){
   if(t==="overview"){const b=st.scope==="cloud"?CL[st.cloud].budget*st.range/30:st.scope==="all"?sum(Object.values(CL).map(o=>o.budget))*st.range/30:0,
      cl=R().filter(r=>r.cloud===st.cloud),cs=sum(cl.map(rc))||1;
     const tiles=st.scope==="res"?[["Cost ("+st.range+"d)",usd(S.c)],["Change 7d",(S.delta>0?"+":"")+S.delta.toFixed(0)+"%"],["Owner",list[0]?list[0].owner:"-"],["Savings /mo",usd(S.save)]]
-      :[[ "Resources",S.n],["Cost ("+st.range+"d)",usd(S.c)],[b?"Budget used":"Share of cloud",b?(S.c/b*100).toFixed(0)+"%":(S.c/cs*100).toFixed(0)+"%"],["Savings /mo",usd(S.save)]];
-    return `<div class="tile trend"><div class="l">Daily spend, last ${st.range} days</div><div style="margin:4px 0 12px"><span class="big mono">${usd(S.c)}</span><span class="d ${S.delta>0?"up":"dn"} mono">${S.delta>0?"+":"−"}${Math.abs(S.delta).toFixed(0)}% vs previous 7 days</span></div>${lineChart(S.s.slice(-st.range),c)}</div>
+      :[[ "Resources",S.n],["Cost ("+st.range+"d)",usd(S.c)],[b?"Budget used":"Share of all clouds",b?(S.c/b*100).toFixed(0)+"%":(S.c/(sum(R().map(rc))||1)*100).toFixed(0)+"%"],["Savings /mo",usd(S.save)]];
+    return `<div class="tile trend"><div class="l">Daily spend, last ${st.range} days</div><div style="margin:8px 0 16px"><span class="big mono">${usd(S.c)}</span><span class="d ${S.delta>0?"up":"dn"} mono">${S.delta>0?"+":"−"}${Math.abs(S.delta).toFixed(0)}% vs previous 7 days</span></div>${lineChart(S.s.slice(-st.range),c)}</div>
     <div class="g2">${tiles.map(x=>`<div class="tile"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("")}</div>
     <div class="tile ai"><h3>Analysis</h3><p>${aiText(list,S)}</p></div>`}
   if(t==="services"){const g=groups(list,"svc"),mx=g[0]?g[0].c:1;
     return `<div class="lst">${g.map(x=>`<div class="li"><div class="gr">${esc(x.k)}<small>${x.n} resource${x.n>1?"s":""}</small><div class="bar2"><i style="width:${x.c/mx*100}%;background:${c}"></i></div></div><div class="r">${usd(x.c)}<br>${dl(x.delta)}</div></div>`).join("")||"<p>No data</p>"}</div>`}
   if(t==="resources"){const rows=[...list].sort((a,b)=>rc(b)-rc(a));
-    return `<input class="search" id="rs" placeholder="Search resources…"><div class="scrollx"><table class="mt"><tr><th>Resource</th><th>Env</th><th class="n">Cost</th><th class="n">7d</th></tr>${rows.map(r=>`<tr data-n="${esc(r.name+" "+r.svc)}"><td>${esc(r.name)}<br><small style="color:var(--mute)">${esc(r.svc)}</small></td><td>${r.env}</td><td class="n">${usd(rc(r))}</td><td class="n">${dl(r.delta)}</td></tr>`).join("")}</table></div>`}
+    return `<input class="search" id="rs" placeholder="Search resources…"><div class="scrollx"><table class="mt"><tr><th>Resource</th><th>Env</th><th class="n">Cost</th><th class="n">7d</th></tr>${rows.map(r=>`<tr data-n="${esc(r.name+" "+r.svc)}"><td>${esc(r.name)}<br><small style="color:var(--mu)">${esc(r.svc)}</small></td><td>${r.env}</td><td class="n">${usd(rc(r))}</td><td class="n">${dl(r.delta)}</td></tr>`).join("")}</table></div>`}
   if(t==="anomalies"){const a=[...list].filter(r=>r.delta>10).sort((x,y)=>y.delta-x.delta);
-    return a.length?`<div class="lst">${a.map(r=>`<div class="li"><div class="gr">${esc(r.name)}<small>${CL[r.cloud].name} · ${esc(r.svc)} · ${r.env}. ${rec(r)}.</small></div><div class="r">${dl(r.delta)}<br>${pips(r.delta)}</div></div>`).join("")}</div>`:"<p style='color:var(--mute)'>No anomalies in this scope. Nothing rose more than 10% against the previous week.</p>"}
+    return a.length?`<div class="lst">${a.map(r=>`<div class="li"><div class="gr">${esc(r.name)}<small>${CL[r.cloud].name}, ${esc(r.svc)}, ${r.env}. ${rec(r)}.</small></div><div class="r">${dl(r.delta)}<br>${pips(r.delta)}</div></div>`).join("")}</div>`:"<p style='color:var(--mu)'>No anomalies in this scope. Nothing rose more than 10% against the previous week.</p>"}
   if(t==="savings"){const a=[...list].filter(r=>sv(r)>.5).sort((x,y)=>sv(y)-sv(x)).slice(0,10);
-    return `<div class="sim"><div class="l" style="color:var(--mute);font-size:11.5px">Simulate: apply the ticked actions</div><div><b id="simv">${usd(S.save)}</b> saved per month → new run rate <b id="simn"></b></div></div>
+    return `<div class="sim"><div class="l" style="color:var(--mu);font-size:var(--t-cap);line-height:16px">Simulate: apply the ticked actions</div><div><b id="simv">${usd(S.save)}</b> saved per month and a new run rate of <b id="simn"></b></div></div>
     <div class="lst" id="recs">${a.map(r=>`<label class="li"><input type="checkbox" checked data-s="${sv(r)}"><div class="gr">${esc(r.name)}<small>${rec(r)}</small></div><div class="r">${usd(sv(r))}</div></label>`).join("")||"<p>No savings found.</p>"}</div>`}
-  if(t==="tags"){const bars=(key)=>{const g=groups(list,key),mx=g[0]?g[0].c:1;return g.map(x=>`<div style="margin:7px 0"><div style="display:flex;justify-content:space-between"><span>${esc(x.k)}</span><span>${usd(x.c)}</span></div><div class="bar2"><i style="width:${x.c/mx*100}%;background:${c}"></i></div></div>`).join("")};
+  if(t==="tags"){const bars=(key)=>{const g=groups(list,key),mx=g[0]?g[0].c:1;return g.map(x=>`<div style="margin:16px 0 8px"><div style="display:flex;justify-content:space-between"><span>${esc(x.k)}</span><span>${usd(x.c)}</span></div><div class="bar2"><i style="width:${x.c/mx*100}%;background:${c}"></i></div></div>`).join("")};
     return `<div class="tile"><div class="l">By environment</div>${bars("env")}</div><div class="tile"><div class="l">By owner tag</div>${bars("owner")}</div>`}
   return""}
 function renderPanel(){
   if(!tabsFor().some(x=>x[0]===st.tab))st.tab="overview";
-  const list=scopeList(),S=stats(list),[sub,ttl]=title(),c=st.scope==="all"?"#ecece9":CL[st.cloud].c,
+  const list=scopeList(),S=stats(list),[sub,ttl]=title(),c=st.scope==="all"?"#e9ebee":CL[st.cloud].c,
    badge=st.scope==="all"?"<span>All</span>":logo(st.cloud),
    status=S.delta>25?["Anomaly","var(--bad)"]:["Healthy","var(--ok)"];
   $("panel").innerHTML=`<div class="ph"><div class="badge">${badge}</div><span>${esc(sub)}</span></div>
@@ -345,6 +221,7 @@ function answer(q){if(!q.trim())return;const l=q.toLowerCase(),rs=R();let a;
 
 /* ---------- shell ---------- */
 function renderAll(){
+  document.documentElement.dataset.cloud=st.scope==="all"?"all":st.cloud;
   document.documentElement.dataset.theme=st.theme;$("theme").value=st.theme;
   document.querySelectorAll("#vseg button").forEach(b=>b.classList.toggle("on",b.dataset.v===st.view));
   $("range").value=st.range;$("envf").value=st.env;$("tsort").value=st.sort;
@@ -374,7 +251,7 @@ fetch("api/costs",{credentials:"same-origin",headers:{accept:"application/json"}
   const rows=(j.resources||[]).filter(r=>r.series&&r.series.length>=14&&CL[r.cloud]);
   if(!rows.length)return;
   rows.forEach(r=>{while(r.series.length<90)r.series.unshift(0)});
-  LIVE=rows.map(prep);liveBud=j.budgets||{};liveInfo=j.generated?" · "+new Date(j.generated).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+  LIVE=rows.map(prep);liveBud=j.budgets||{};liveInfo=j.generated?", "+new Date(j.generated).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
   setData(true)}).catch(()=>{});
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(st.view==="graph")renderGraph()},150)});
 </script>
