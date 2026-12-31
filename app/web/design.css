@@ -218,5 +218,5 @@ footer{position:fixed;left:var(--sp-4);bottom:var(--sp-1);z-index:1;text-align:l
 html[data-cloud=aws] .panel{--pc:#e8952f}
 html[data-cloud=azure] .panel{--pc:#4a93dd}
 html[data-cloud=gcp] .panel{--pc:#46b97d}
-html[data-cloud=aws] .panel,html[data-cloud=azure] .panel,html[data-cloud=gcp] .panel{border-radius:28px;box-shadow:0 0 0 1px rgba(255,255,255,.06),-18px 0 32px -22px color-mix(in srgb,var(--pc) 55%,transparent),0 40px 80px -40px rgba(0,0,0,.7)}
-html[data-cloud=aws] .panel::before,html[data-cloud=azure] .panel::before,html[data-cloud=gcp] .panel::before{inset:0;padding:0;background:none;-webkit-mask:none;mask:none;border-radius:inherit;border-left:3px solid var(--pc)}
+html[data-cloud=aws] .panel,html[data-cloud=azure] .panel,html[data-cloud=gcp] .panel{border-radius:28px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 -18px 32px -22px color-mix(in srgb,var(--pc) 55%,transparent),0 40px 80px -40px rgba(0,0,0,.7)}
+html[data-cloud=aws] .panel::before,html[data-cloud=azure] .panel::before,html[data-cloud=gcp] .panel::before{inset:0;padding:0;background:none;-webkit-mask:none;mask:none;border-radius:inherit;border-top:3px solid var(--pc)}
