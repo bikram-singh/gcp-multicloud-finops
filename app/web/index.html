@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>GCP Cloud Multi-Hub, FinOps</title>
+<title>GCP Multi-Cloud Cost Hub, FinOps dashboard</title>
 <link rel="stylesheet" href="design.css">
 </head>
 <body>
 <div class="amb" aria-hidden="true"></div>
 <header>
-  <div class="brand">GCP Cloud Multi-Hub<span>FinOps</span></div>
+  <div class="brand">GCP Multi-Cloud Cost Hub<span>AWS, Azure and Google Cloud</span></div>
   <div class="ctl">
     <div class="seg" id="vseg"><button data-v="graph">Graph</button><button data-v="table">Table</button></div>
     <select class="sel2" id="range"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
@@ -66,7 +66,7 @@ const LOGOS={"aws": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53M
 const logo=k=>`<img class="${k==="aws"?"full":""}" src="${LOGOS[k]}" alt="${CL[k].name}">`;
 const sev=d=>d>25?3:d>10?2:1,sevC=n=>n===3?"var(--bad)":n===2?"var(--warn)":"var(--ok)";
 const LBL=["","stable","rising","spike"],sdot=d=>`<i class="sd" style="background:${sevC(sev(d))}" title="${LBL[sev(d)]}"></i>`,pips=d=>`<span class="stt">${sdot(d)}${LBL[sev(d)]}</span>`;
-const dl=d=>`<span class="${d>0?"up":"dn"} mono">${d>0?"+":"−"}${Math.abs(d).toFixed(0)}%</span>`;
+const dl=d=>Math.abs(d)<.5?`<span class="mono" style="color:var(--mu2)">flat</span>`:`<span class="${d>0?"up":"dn"} mono">${d>0?"+":"−"}${Math.abs(d).toFixed(0)}%</span>`;
 function groups(list,key){const m={};list.forEach(r=>(m[r[key]]=m[r[key]]||[]).push(r));return Object.entries(m).map(([k,l])=>({k,l,...stats(l)})).sort((a,b)=>b.c-a.c)}
 
 /* selection */
@@ -83,7 +83,7 @@ function scopeList(){const l=R();
 let W,H,N,M;
 function layout(){M=innerWidth<760;W=M?420:1000;H=M?780:680;N=M?8:12;
   const s=$("stage");s.style.aspectRatio=W+"/"+H;s.style.setProperty("--u",s.clientWidth/W)}
-function pos(n){const P={ox:M?56:112,or:M?52:92,cl:M?126:262,cw:M?92:192,fw:M?168:252,fl0:M?226:540,arc:M?22:150};
+function pos(n){const P={ox:M?56:100,or:M?52:84,cl:M?126:262,cw:M?92:192,fw:M?168:252,fl0:M?226:540,arc:M?22:150};
   const span=Math.min(124,Math.max(n-1,1)*24+8),t=i=>(n>1?-span/2+span*i/(n-1):0)*Math.PI/180;
   P.cy=i=>H/2+(i-1)*H*(M?.2:.22);P.fx=i=>P.fl0+P.arc*Math.cos(t(i));
   P.fy=i=>H/2+(H*.44)*Math.sin(t(i))/Math.sin(62*Math.PI/180);return P}
@@ -150,9 +150,9 @@ function csv(){const rows=[["cloud","service","resource","env","owner","cost_"+s
   try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"}));a.download="finops-costs.csv";a.click()}catch(e){}}
 
 /* ---------- panel ---------- */
-function lineChart(series,color){const n=series.length,Wd=336,Hd=136,pl=40,pr=6,pt=8,pb=20,mx=Math.max(...series)*1.1||1;
+function lineChart(series,color){const n=series.length,Wd=376,Hd=104,pl=48,pr=6,pt=8,pb=20,mx=Math.max(...series)*1.1||1;
   const x=i=>pl+(Wd-pl-pr)*(n>1?i/(n-1):0),y=v=>pt+(Hd-pt-pb)*(1-v/mx),tf='fill="#7e848e" font-size="12" font-family="IBM Plex Sans,sans-serif"';
-  let g="";[0,.5,1].forEach(f=>{const yy=pt+(Hd-pt-pb)*(1-f);g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.08)"/><text x="${pl-8}" y="${yy+3}" text-anchor="end" ${tf}>$${Math.round(mx*f)}</text>`});
+  let g="";[0,.5,1].forEach(f=>{const yy=pt+(Hd-pt-pb)*(1-f);g+=`<line x1="${pl}" x2="${Wd-pr}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.08)"/><text x="${pl-8}" y="${yy+3}" text-anchor="end" ${tf}>$${mx<10?(mx*f).toFixed(2):Math.round(mx*f)}</text>`});
   const pts=series.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`),k=Math.max(n-7,0);
   return `<svg viewBox="0 0 ${Wd} ${Hd}" width="100%" role="img" aria-label="Daily spend">${g}${k>0?`<polyline points="${pts.slice(0,k+1).join(" ")}" fill="none" stroke="${color}" stroke-opacity=".45" stroke-width="1.5"/>`:""}<polyline points="${pts.slice(k).join(" ")}" fill="none" stroke="${color}" stroke-width="2"/><text x="${pl}" y="${Hd-4}" ${tf}>${n} days ago</text><text x="${Wd-pr}" y="${Hd-4}" text-anchor="end" ${tf}>today</text></svg>`}
 function title(){if(st.scope==="all")return["Overview","All clouds"];
