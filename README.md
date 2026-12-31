@@ -1,4 +1,4 @@
-# GCP Cloud Multi-Hub: FinOps
+﻿# GCP Multi-Cloud Cost Hub
 
 One cost view for AWS, Azure and Google Cloud, with GCP as the hub.
 

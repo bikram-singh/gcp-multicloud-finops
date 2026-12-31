@@ -1,4 +1,4 @@
-"""GCP Cloud Multi-Hub FinOps: serves the dashboard and /api/costs.
+﻿"""GCP Multi-Cloud Cost Hub: serves the dashboard and /api/costs.
 
 One small Cloud Run service. IAP (switched on at the service) decides who gets in.
 The dashboard falls back to sample data when /api/costs has nothing yet.
