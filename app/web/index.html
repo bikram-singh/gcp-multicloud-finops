@@ -120,7 +120,7 @@ function renderGraph(){
     h+=`<div class="node card cloud ${k===st.cloud?"sel":""}" data-cloud="${k}" style="left:${pc(P.cl,W)};top:${pc(P.cy(i),W*0+H)};width:${pc(P.cw,W)}"><div class="row"><div class="badge">${logo(k)}</div><div style="min-width:0"><div class="nm"><i class="dotc" style="background:${o.c}"></i>${o.name}</div><div class="vl mono">${usd(ct[k])}</div>${(f=>f?`<div class="fr${f.w?" w":""}">${f.t}</div>`:"")(fresh(k))}</div></div>${budgetBar(ct[k],o.budget*bm)}</div>`});
   items.forEach((it,i)=>{const on=(it.kind==="svc"&&st.scope==="svc"&&st.svc===it.key)||(it.kind==="res"&&st.res===it.key&&st.scope==="res");
     h+=`<div class="node item ${on?"sel":""}" data-kind="${it.kind}" data-key="${esc(it.key)}" style="left:${pc(P.fx(i),W)};top:${pc(P.fy(i),H)};width:${pc(P.fw,W)}"><div class="t">${esc(it.name)}</div><div class="m"><span class="mono" style="color:var(--tx)">${usd(it.c)}</span>${dl(it.delta)}<span>${it.sub}</span>${sdot(it.delta)}</div></div>`});
-  if(!items.length)h+=`<div class="empty">No resources match this filter</div>`;
+  if(!items.length)h+=`<div class="empty">${esc(waiting()||"No resources match this filter")}</div>`;
   $("nodes").innerHTML=h;
   document.querySelectorAll(".cloud[data-cloud]").forEach(n=>n.onclick=()=>selCloud(n.dataset.cloud));
   document.querySelectorAll(".item").forEach(n=>n.onclick=()=>{if(n.dataset.kind==="other")return;n.dataset.kind==="svc"?selSvc(st.cloud,n.dataset.key):selRes(ALL.find(r=>r.id===n.dataset.key))});
@@ -166,14 +166,16 @@ function title(){if(st.scope==="all")return["Overview","All clouds"];
   if(st.scope==="cloud")return["Cloud overview",CL[st.cloud].full];
   if(st.scope==="svc")return[CL[st.cloud].name+" service",st.svc];
   const r=ALL.find(x=>x.id===st.res);return[r.svc+", "+r.env,r.name]}
+function waiting(){const f=st.scope!=="all"?fresh(st.cloud):null;
+  return f&&f.t==="Waiting for data"?"No billing data yet. The first export usually arrives 1 to 2 days after it is switched on.":null}
 function aiText(list,S){
-  if(!list.length)return"No resources match the current filter.";
+  if(!list.length)return waiting()||"No resources match the current filter.";
   const top=[...list].sort((a,b)=>rc(b)-rc(a))[0],up=[...list].sort((a,b)=>b.delta-a.delta)[0];
   if(st.scope==="res"){const r=list[0];
     return r.delta>25?`Spend rose ${r.delta.toFixed(0)}% in the last 7 days against the 7 before. Check recent scaling, data transfer or a new workload on ${r.name}.`
     :r.env!=="prod"?`Non-production resource. Switching it off outside working hours could save about ${usd(sv(r))} a month.`
     :`Stable. A ${CL[r.cloud].disc} could trim about 8%, around ${usd(sv(r))} a month.`}
-  const big=[...list].filter(r=>rc(r)>=.01).sort((a,b)=>b.delta-a.delta)[0],nm=r=>st.scope==="svc"?r.name:r.svc+" "+r.name,
+  const big=[...list].filter(r=>rc(r)>=.01).sort((a,b)=>b.delta-a.delta)[0],nm=r=>{const n=String(r.name).includes(" ")?r.name:String(r.name).replace(/-/g,"\u2011");return st.scope==="svc"?n:r.svc+" "+n},
     rise=big&&big.delta>=5?` Largest rise: ${nm(big)} (+${big.delta.toFixed(0)}% over 7 days).`:" Nothing rose by more than 5% over 7 days.";
   return `Biggest driver is ${nm(top)} at ${usd(rc(top))}, ${(rc(top)/S.c*100).toFixed(0)}% of this scope.${rise}`}
 const rec=r=>r.delta>25?`Investigate the +${r.delta.toFixed(0)}% spike, then right-size`:r.env!=="prod"?"Schedule off outside working hours":`Apply a ${CL[r.cloud].disc}`;
