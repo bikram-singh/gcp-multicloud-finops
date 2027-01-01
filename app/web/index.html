@@ -33,9 +33,9 @@
 <footer>Amounts in USD, before credits.</footer>
 <script>
 var useLive=false;
-const CL={aws:{name:"AWS",full:"Amazon Web Services",c:"#e8952f",ab:"AWS",budget:650,disc:"Savings Plan"},
-          azure:{name:"Azure",full:"Microsoft Azure",c:"#4a93dd",ab:"AZ",budget:520,disc:"Reservation"},
-          gcp:{name:"Google Cloud",full:"Google Cloud",c:"#46b97d",ab:"GCP",budget:850,disc:"committed use discount"}};
+const CL={aws:{name:"Amazon Web Services",full:"Amazon Web Services",c:"#e8952f",ab:"AWS",budget:650,disc:"Savings Plan"},
+          azure:{name:"Microsoft Azure",full:"Microsoft Azure",c:"#4a93dd",ab:"AZ",budget:520,disc:"Reservation"},
+          gcp:{name:"Google Cloud Platform",full:"Google Cloud Platform",c:"#46b97d",ab:"GCP",budget:850,disc:"committed use discount"}};
 const SV={
 aws:{"EC2":[["ec2-web-prod","prod"],["ec2-api-prod","prod"],["ec2-batch-dev","dev"]],"RDS":[["rds-postgres-prod","prod"],["rds-replica","stg"]],"S3":[["s3-data-lake","prod"],["s3-backups","prod"],["s3-logs","prod"]],"NAT Gateway":[["nat-gw-prod","prod"],["nat-gw-stg","stg"]],"EKS":[["eks-control-plane","stg"]],"CloudWatch":[["cloudwatch-logs","prod"],["cloudwatch-metrics","prod"]],"Lambda":[["lambda-etl","dev"],["lambda-api","prod"]]},
 azure:{"Virtual Machines":[["vm-app-prod","prod"],["vm-web-stg","stg"],["vm-batch-dev","dev"]],"Azure DB for PostgreSQL":[["pgsql-flex-prod","prod"],["pgsql-flex-stg","stg"]],"Storage":[["blob-media","prod"],["blob-backups","prod"]],"AKS":[["aks-control","stg"],["aks-nodes-prod","prod"]],"VPN Gateway":[["vpn-gateway","prod"]],"Monitor":[["log-analytics","prod"],["app-insights","prod"]],"Azure Firewall":[["firewall-hub","prod"],["firewall-lab","lab"]]},
@@ -84,7 +84,7 @@ function scopeList(){const l=R();
 let W,H,N,M;
 function layout(){M=innerWidth<760;W=M?420:1000;H=M?780:680;N=M?8:12;
   const s=$("stage");s.style.aspectRatio=W+"/"+H;s.style.setProperty("--u",s.clientWidth/W)}
-function pos(n){const P={ox:M?56:84,or:M?52:80,cl:M?126:262,cw:M?92:192,fw:M?168:252,fl0:M?226:540,arc:M?22:150};
+function pos(n){const P={ox:M?56:96,or:M?52:84,cl:M?126:262,cw:M?92:192,fw:M?168:252,fl0:M?226:540,arc:M?22:150};
   const span=Math.min(124,Math.max(n-1,1)*24+8),t=i=>(n>1?-span/2+span*i/(n-1):0)*Math.PI/180;
   P.cy=i=>H/2+(i-1)*H*(M?.2:.22);P.fx=i=>P.fl0+P.arc*Math.cos(t(i));
   P.fy=i=>H/2+(H*.44)*Math.sin(t(i))/Math.sin(62*Math.PI/180);return P}
