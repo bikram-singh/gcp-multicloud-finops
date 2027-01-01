@@ -34,8 +34,8 @@
 
 ## 📋 Table of Contents
 
-- [🎯 The Problem](#-the-problem)
-- [💡 The Answer in 60 Seconds](#-the-answer-in-60-seconds)
+- [🎯 Overview](#-overview)
+- [💡 How It Works](#-how-it-works)
 - [🏆 Results](#-results)
 - [🧭 Architecture](#-architecture)
 - [🧰 Tools and Technology](#-tools-and-technology)
@@ -55,7 +55,7 @@
 
 ---
 
-## 🎯 The Problem
+## 🎯 Overview
 
 Each cloud reports cost in its own way:
 
@@ -75,7 +75,7 @@ And the answer has to be **secure** (billing data is sensitive), **cheap to run*
 
 ---
 
-## 💡 The Answer in 60 Seconds
+## 💡 How It Works
 
 1. **Let each cloud write its billing files.** AWS writes its cost report to S3 and Azure writes its cost export to a storage account. Google Cloud writes its own export into BigQuery.
 2. **Copy the files to Google Cloud.** Storage Transfer Service copies both buckets into one Cloud Storage bucket, once a day each.
