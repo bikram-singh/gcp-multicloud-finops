@@ -1,6 +1,7 @@
 name: gcp-app-deploy
 
-# Builds the image and updates the Cloud Run service. Runs only on the main branch.
+# Pull requests and pushes run the tests. Only a push to main (after the tests pass) builds the
+# image and updates the Cloud Run service.
 # Sign-in is keyless (Workload Identity Federation): no key or password is stored in GitHub.
 # `gcloud run services update --image` changes the image and nothing else, so the
 # service keeps its ingress and sign-in settings. The last step fails the run if they drift.
@@ -11,6 +12,10 @@ on:
     paths:
       - "app/**"
       - ".github/workflows/deploy.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 permissions:
@@ -18,7 +23,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: deploy
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'deploy' }}
   cancel-in-progress: false
 
 env:
@@ -28,15 +33,39 @@ env:
   IMAGE: asia-south1-docker.pkg.dev/multicloud-finops/multihub-finops/web
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/requirements-dev.txt
+
+      - name: Install
+        run: pip install -r app/requirements-dev.txt
+
+      - name: Check the Python compiles
+        run: python -I -m py_compile app/api/main.py app/api/agent.py app/api/alert.py
+
+      - name: Tests
+        working-directory: app
+        run: python -I -m pytest tests -q
+
+      - name: Known vulnerabilities in the Python packages (report only)
+        continue-on-error: true
+        run: pip-audit -r app/api/requirements.txt
+
   deploy:
-    if: ${{ vars.GCP_WIF_PROVIDER != '' }}
+    needs: test
+    if: ${{ github.event_name != 'pull_request' && vars.GCP_WIF_PROVIDER != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
-      - name: Check the Python compiles
-        run: python3 -I -m py_compile app/api/main.py app/api/agent.py
 
       - uses: google-github-actions/auth@v2
         with:
@@ -49,7 +78,19 @@ jobs:
         run: |
           gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
           docker build -t "$IMAGE:$GITHUB_SHA" app
-          docker push "$IMAGE:$GITHUB_SHA"
+
+      - name: Scan the image (report only, does not block the deploy)
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+          format: table
+
+      - name: Push the image
+        run: docker push "$IMAGE:$GITHUB_SHA"
 
       - name: Update the service
         run: |

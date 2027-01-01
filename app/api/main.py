@@ -126,6 +126,41 @@ def ask_route():
     return jsonify(answer=answer or "I could not find an answer in the cost data.")
 
 
+_last_check = {"at": 0.0}
+
+
+@app.post("/internal/cost-alert")
+def cost_alert():
+    """Called once a day by Cloud Scheduler (own service account, Cloud Run IAM decides who may call).
+    Reads the same cached data as the dashboard and writes one WARNING log line per flagged
+    cloud. A log-based alert in Cloud Monitoring turns each line into an email."""
+    if request.content_length and request.content_length > 1024:
+        return jsonify(error="Body too large."), 400
+    now = time.time()
+    if now - _last_check["at"] < 30:
+        return jsonify(error="Checked a moment ago."), 429
+    _last_check["at"] = now
+    try:
+        from api import alert  # gunicorn api.main:app
+    except ImportError:
+        import alert  # python main.py
+    pct, min_usd, days = alert.settings(request.get_json(silent=True))
+    try:
+        results = alert.check(cached_body(), pct, min_usd, days)
+    except Exception:
+        app.logger.exception("cost check failed")
+        return jsonify(error="The cost check could not read the data."), 503
+    for r in results:
+        if r["flagged"]:
+            # one JSON line on stdout: Cloud Run turns it into a structured log entry
+            print(json.dumps({"severity": "WARNING", "component": "finops-cost-alert",
+                              "cloud": alert.NAMES[r["cloud"]],
+                              "message": "Cost jump: " + alert.summary(r, days),
+                              "recent_avg": r["recent_avg"], "baseline_avg": r["baseline_avg"],
+                              "rise_percent": r["rise_percent"]}), flush=True)
+    return jsonify(settings={"pct": pct, "min_usd": min_usd, "days": days}, results=results)
+
+
 @app.get("/healthz")
 def healthz():
     return "ok"

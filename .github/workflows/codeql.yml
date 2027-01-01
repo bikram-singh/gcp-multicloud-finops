@@ -1,0 +1,29 @@
+name: codeql
+
+# Static code scan for the Python code. Free on public repositories; skipped on private ones
+# (it needs GitHub Advanced Security there).
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/api/**", ".github/workflows/codeql.yml"]
+  pull_request:
+    paths: ["app/api/**", ".github/workflows/codeql.yml"]
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: python
+      - uses: github/codeql-action/analyze@v4

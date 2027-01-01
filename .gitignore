@@ -11,6 +11,4 @@ backend.tf
 __pycache__/
 node_modules/
 *.zip
-
-keys/
-keys.txt
+.pytest_cache/

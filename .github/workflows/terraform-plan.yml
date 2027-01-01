@@ -13,6 +13,11 @@ permissions:
   contents: read
   id-token: write
 
+env:
+  # Needed to read the code; the real address is in the git-ignored terraform.tfvars on the
+  # machine that applies. Add a repository variable ALERT_EMAIL to make the plan match exactly.
+  TF_VAR_alert_email: ${{ vars.ALERT_EMAIL || 'alerts@example.invalid' }}
+
 jobs:
   plan:
     if: ${{ vars.GCP_WIF_PROVIDER != '' }}

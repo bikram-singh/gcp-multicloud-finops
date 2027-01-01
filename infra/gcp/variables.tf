@@ -50,3 +50,26 @@ variable "labels" {
     owner = "bikram"
   }
 }
+
+variable "alert_email" {
+  description = "Where cost and error alerts are sent. Set it in terraform.tfvars (git-ignored), never in code."
+  type        = string
+}
+
+variable "cost_jump_percent" {
+  description = "Flag a cloud when its daily average rose by at least this many percent."
+  type        = number
+  default     = 50
+}
+
+variable "cost_jump_min_usd" {
+  description = "...and by at least this many dollars a day (ignores tiny amounts)."
+  type        = number
+  default     = 1
+}
+
+variable "cost_check_days" {
+  description = "Recent full days compared with the 7 full days before them."
+  type        = number
+  default     = 3
+}
