@@ -90,7 +90,7 @@ And the answer has to be **secure** (billing data is sensitive), **cheap to run*
 
 ## 🏆 Results
 
-| | As of 1 January 2027 |
+| What | Status |
 |---|---|
 | **Address** | `https://finops.gcpcloudhub.in`, behind Google sign-in |
 | **Clouds in one view** | 3: Amazon Web Services, Microsoft Azure, Google Cloud Platform |
