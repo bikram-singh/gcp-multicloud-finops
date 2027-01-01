@@ -174,7 +174,7 @@ def test_query_costs_builds_series(monkeypatch):
             usage_date=today - timedelta(days=89), cost=1.25),         # oldest day in the window
     ]
     client = fake_bigquery(monkeypatch, rows)
-    out = main.query_costs()
+    out, latest = main.query_costs()
     assert len(out) == 2
     aws = next(r for r in out if r["cloud"] == "aws")
     assert len(aws["series"]) == main.DAYS and aws["series"][-1] == 2.5 and sum(aws["series"]) == 2.5
@@ -187,5 +187,47 @@ def test_query_costs_merges_duplicate_rows(monkeypatch):
     today = date.today()
     r = dict(provider="aws", service_name="S", resource_name="n", env="prod", owner="o", usage_date=today, cost=1.0)
     fake_bigquery(monkeypatch, [Row(**r), Row(**r)])
-    out = main.query_costs()
+    out, _ = main.query_costs()
     assert len(out) == 1 and out[0]["series"][-1] == 2.0
+
+
+def test_freshness_is_newest_valid_day_per_cloud(monkeypatch):
+    today = date.today()
+    base = dict(service_name="S", resource_name="n", env="prod", owner="o", cost=1.0)
+    rows = [Row(provider="aws", usage_date=today - timedelta(days=1), **base),
+            Row(provider="aws", usage_date=today - timedelta(days=5), **base),
+            Row(provider="azure", usage_date=today - timedelta(days=2), **base),
+            Row(provider="azure", usage_date=today + timedelta(days=2), **base),   # future: ignored
+            Row(provider="gcp", usage_date=today - timedelta(days=400), **base)]   # outside window: ignored
+    fake_bigquery(monkeypatch, rows)
+    _, latest = main.query_costs()
+    assert latest == {"aws": (today - timedelta(days=1)).isoformat(),
+                      "azure": (today - timedelta(days=2)).isoformat()}
+    assert "gcp" not in latest  # no data yet: the page says "waiting"
+
+
+def test_budgets_read_and_filtered(monkeypatch):
+    fake_bigquery(monkeypatch, [Row(provider="aws", monthly_usd=120), Row(provider="azure", monthly_usd=40.5),
+                                Row(provider="gcp", monthly_usd=0), Row(provider="oracle", monthly_usd=10),
+                                Row(provider="aws", monthly_usd=-5)])
+    assert main.query_budgets() == {"aws": 120.0, "azure": 40.5}
+
+
+def test_budgets_failure_means_no_budgets_not_fake_ones(monkeypatch):
+    class Boom:
+        def __init__(self, project=None): pass
+        def query(self, sql): raise RuntimeError("no such table")
+    bq = types.SimpleNamespace(Client=Boom)
+    pkg = sys.modules.get("google.cloud") or types.ModuleType("google.cloud")
+    monkeypatch.setitem(sys.modules, "google.cloud", pkg)
+    monkeypatch.setattr(pkg, "bigquery", bq, raising=False)
+    monkeypatch.setitem(sys.modules, "google.cloud.bigquery", bq)
+    assert main.query_budgets() == {}
+
+
+def test_build_includes_freshness_and_budgets(monkeypatch):
+    monkeypatch.setattr(main, "FIXTURE", None)
+    monkeypatch.setattr(main, "query_costs", lambda: ([], {"aws": "2026-12-31"}))
+    monkeypatch.setattr(main, "query_budgets", lambda: {"aws": 100.0})
+    body = main.build()
+    assert body["freshness"] == {"aws": "2026-12-31"} and body["budgets"] == {"aws": 100.0}

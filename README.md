@@ -3,7 +3,7 @@
 One cost view for AWS, Azure and Google Cloud, with GCP as the hub.
 
 - `app/web`: dashboard (single page, self-hosted fonts, no external requests)
-- `app/api`: small Flask service: serves the page, `/api/costs` from BigQuery, `/api/ask` (Gemini cost agent with eight fixed read-only tools, including a month-end forecast and savings leads) and `/internal/cost-alert` (daily cost-jump check)
+- `app/api`: small Flask service: serves the page, `/api/costs` from BigQuery (with per-cloud data freshness and budgets from the `budgets` table), `/api/ask` (Gemini cost agent with nine fixed read-only tools, including a month-end forecast, savings leads and tag coverage) and `/internal/cost-alert` (daily cost-jump check)
 - `app/tests`: automatic tests (ask-box limits, data cleaning, alert rules, security headers); they run before every deploy
 - `app/Dockerfile`: container for Cloud Run
 - `infra/gcp`: Terraform for the hub (service accounts, keyless GitHub sign-in, load balancer with IAP); see its README

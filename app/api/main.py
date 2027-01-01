@@ -15,6 +15,7 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 PROJECT = os.environ.get("BQ_PROJECT", "multicloud-finops")
 VIEW = os.environ.get("BQ_VIEW", "multihub_finops.focus_unified")
 TTL = int(os.environ.get("CACHE_SECONDS", "300"))
+BUDGET_TABLE = os.environ.get("BQ_BUDGET_TABLE", "multihub_finops.budgets")
 FIXTURE = os.environ.get("FIXTURE_FILE")  # local testing only
 DAYS = 90
 
@@ -58,7 +59,11 @@ def query_costs():
     today = date.today()
     start = today - timedelta(days=DAYS - 1)
     res = {}
+    latest = {}  # newest day with a row, per cloud (not today: exports lag)
     for r in rows:
+        if r.usage_date <= today and r.usage_date >= start:
+            if r.provider not in latest or r.usage_date > latest[r.provider]:
+                latest[r.provider] = r.usage_date
         key = (r.provider, r.service_name, r.resource_name, r.env, r.owner)
         item = res.setdefault(key, {
             "cloud": r.provider, "svc": r.service_name, "name": r.resource_name,
@@ -66,15 +71,34 @@ def query_costs():
         idx = (r.usage_date - start).days
         if 0 <= idx < DAYS:
             item["series"][idx] += float(r.cost or 0)
-    return list(res.values())
+    return list(res.values()), {k: v.isoformat() for k, v in latest.items()}
+
+
+def query_budgets():
+    """Monthly budget per cloud in USD, from the small table you control (provider, monthly_usd).
+    No table, no permission or no rows simply means no budget bars: never invented numbers."""
+    try:
+        from google.cloud import bigquery
+        rows = bigquery.Client(project=PROJECT).query(
+            f"SELECT provider, monthly_usd FROM `{PROJECT}.{BUDGET_TABLE}`").result()
+        out = {}
+        for r in rows:
+            v = float(r.monthly_usd or 0)
+            if r.provider in ("aws", "azure", "gcp") and 0 < v < 1e9:
+                out[r.provider] = v
+        return out
+    except Exception:
+        app.logger.warning("no budgets read")
+        return {}
 
 
 def build():
     if FIXTURE:
         return json.loads(Path(FIXTURE).read_text())
-    resources = query_costs()
+    resources, latest = query_costs()
     return {"source": "bigquery", "currency": "USD", "days": DAYS,
             "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "freshness": latest, "budgets": query_budgets(),
             "resources": resources}
 
 

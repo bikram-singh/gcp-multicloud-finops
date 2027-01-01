@@ -97,6 +97,8 @@ function gItems(){const l=R().filter(r=>r.cloud===st.cloud);let it;
 function totalRing(ct,tot){const C=2*Math.PI*112;let off=0,a="";
   Object.keys(CL).forEach(k=>{const sh=tot?ct[k]/tot:0,len=Math.max(sh*C-4,0);a+=`<circle cx="130" cy="130" r="112" stroke="${CL[k].c}" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}"/>`;off+=sh*C});
   return `<svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="92" fill="none" stroke="rgba(255,255,255,.08)"/><g fill="none" stroke-width="10" transform="rotate(-90 130 130)">${a}</g></svg>`}
+function budgetBar(c,b){if(!(b>0))return`<div class="mini none" title="No budget set"></div>`;
+  const p=c/b*100;return`<div class="mini" title="${p.toFixed(0)}% of budget"><i class="${p>100?"over":""}" style="width:${Math.min(p,100)}%"></i></div>`}
 function renderGraph(){
   layout();const items=gItems(),P=pos(items.length),keys=Object.keys(CL),mx=items.length?items[0].c:1,col=CL[st.cloud].c;
   const ct={};keys.forEach(k=>ct[k]=sum(R().filter(r=>r.cloud===k).map(rc)));const tot=sum(Object.values(ct)),bm=st.range/30;
@@ -111,7 +113,7 @@ function renderGraph(){
   let h=`<div class="crumb">${cr.map((x,i)=>(i?"<span>/</span>":"")+`<button data-c="${x[0]}" class="${i===cr.length-1?"cur":""}">${esc(x[1])}</button>`).join("")}</div>`;
   h+=`<div class="node total" id="orb" style="left:${pc(P.ox,W)};top:50%;width:${pc(P.or*2,W)};aspect-ratio:1">${totalRing(ct,tot)}<div class="tx"><div class="l">Total spend, ${st.range}d</div><div class="v mono">${usd(tot)}</div><div class="s">${R().length} resources</div></div></div>`;
   keys.forEach((k,i)=>{const o=CL[k];
-    h+=`<div class="node card cloud ${k===st.cloud?"sel":""}" data-cloud="${k}" style="left:${pc(P.cl,W)};top:${pc(P.cy(i),W*0+H)};width:${pc(P.cw,W)}"><div class="row"><div class="badge">${logo(k)}</div><div style="min-width:0"><div class="nm"><i class="dotc" style="background:${o.c}"></i>${o.name}</div><div class="vl mono">${usd(ct[k])}</div></div></div><div class="mini" title="Budget used"><i style="width:${Math.min(ct[k]/(o.budget*bm)*100,100)}%"></i></div></div>`});
+    h+=`<div class="node card cloud ${k===st.cloud?"sel":""}" data-cloud="${k}" style="left:${pc(P.cl,W)};top:${pc(P.cy(i),W*0+H)};width:${pc(P.cw,W)}"><div class="row"><div class="badge">${logo(k)}</div><div style="min-width:0"><div class="nm"><i class="dotc" style="background:${o.c}"></i>${o.name}</div><div class="vl mono">${usd(ct[k])}</div>${(f=>f?`<div class="fr${f.w?" w":""}">${f.t}</div>`:"")(fresh(k))}</div></div>${budgetBar(ct[k],o.budget*bm)}</div>`});
   items.forEach((it,i)=>{const on=(it.kind==="svc"&&st.scope==="svc"&&st.svc===it.key)||(it.kind==="res"&&st.res===it.key&&st.scope==="res");
     h+=`<div class="node item ${on?"sel":""}" data-kind="${it.kind}" data-key="${esc(it.key)}" style="left:${pc(P.fx(i),W)};top:${pc(P.fy(i),H)};width:${pc(P.fw,W)}"><div class="t">${esc(it.name)}</div><div class="m"><span class="mono" style="color:var(--tx)">${usd(it.c)}</span>${dl(it.delta)}<span>${it.sub}</span>${sdot(it.delta)}</div></div>`});
   if(!items.length)h+=`<div class="empty">No resources match this filter</div>`;
@@ -190,15 +192,18 @@ function tabBody(list,S,c){
     return `<div class="sim"><div class="l" style="color:var(--mu);font-size:var(--t-cap);line-height:16px">Simulate: apply the ticked actions</div><div><b id="simv">${usd(S.save)}</b> saved per month and a new run rate of <b id="simn"></b></div></div>
     <div class="lst" id="recs">${a.map(r=>`<label class="li"><input type="checkbox" checked data-s="${sv(r)}"><div class="gr">${esc(r.name)}<small>${rec(r)}</small></div><div class="r">${usd(sv(r))}</div></label>`).join("")||"<p>No savings found.</p>"}</div>`}
   if(t==="tags"){const bars=(key)=>{const g=groups(list,key),mx=g[0]?g[0].c:1;return g.map(x=>`<div style="margin:16px 0 8px"><div style="display:flex;justify-content:space-between"><span>${esc(x.k)}</span><span>${usd(x.c)}</span></div><div class="bar2"><i style="width:${x.c/mx*100}%;background:${c}"></i></div></div>`).join("")};
-    return `<div class="tile"><div class="l">By environment</div>${bars("env")}</div><div class="tile"><div class="l">By owner tag</div>${bars("owner")}</div>`}
+    const cv=cover(list),cvp=x=>x.p==null?"-":x.p.toFixed(0)+"%",
+      rows=st.scope==="all"?Object.keys(CL).map(k=>{const x=cover(R().filter(r=>r.cloud===k));return `<div style="margin:16px 0 8px"><div style="display:flex;justify-content:space-between"><span>${esc(CL[k].name)}</span><span>${cvp(x)}</span></div><div class="bar2"><i style="width:${x.p||0}%;background:${CL[k].c}"></i></div></div>`}).join("")
+        :(w=>w.length?`<div class="l" style="margin-top:16px">Largest untagged</div>`+w.map(r=>`<div style="display:flex;justify-content:space-between;margin-top:8px"><span>${esc(r.name)}</span><span>${usd(rc(r))}</span></div>`).join(""):"")([...list].filter(r=>!tagged(r)&&rc(r)>0).sort((a,b)=>rc(b)-rc(a)).slice(0,3));
+    return `<div class="tile"><div class="l">Tag coverage</div><div class="v">${cvp(cv)}</div><div class="l" style="margin-top:4px">of spend is on resources with both env and owner tags (${cv.n} of ${cv.m})</div>${rows}</div><div class="tile"><div class="l">By environment</div>${bars("env")}</div><div class="tile"><div class="l">By owner tag</div>${bars("owner")}</div>`}
   return""}
 function renderPanel(){
   if(!tabsFor().some(x=>x[0]===st.tab))st.tab="overview";
   const list=scopeList(),S=stats(list),[sub,ttl]=title(),c=st.scope==="all"?"#e9ebee":CL[st.cloud].c,
    badge=st.scope==="all"?"<span>All</span>":logo(st.cloud),
-   status=S.delta>25?["Anomaly","var(--bad)"]:["Healthy","var(--ok)"];
+   status=S.delta>25?["Anomaly","var(--bad)"]:["Healthy","var(--ok)"],fr=st.scope==="all"?null:fresh(st.cloud);
   $("panel").innerHTML=`<div class="ph"><div class="badge">${badge}</div><span>${esc(sub)}</span></div>
-   <div><h1>${esc(ttl)}</h1></div><div><span class="state"><i style="background:${status[1]}"></i>${status[0]}</span></div>
+   <div><h1>${esc(ttl)}</h1></div><div><span class="state"><i style="background:${status[1]}"></i>${status[0]}${fr?`<em class="fr${fr.w?" w":""}"> · ${fr.t}</em>`:""}</span></div>
    <div class="tabs">${tabsFor().map(x=>`<button data-t="${x[0]}" class="${st.tab===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>
    <div id="tabbody" style="display:flex;flex-direction:column;gap:12px">${tabBody(list,S,c)}</div>
    <div class="chat"><div class="log" id="log"></div><form class="ask" id="ask"><input id="q" placeholder="${useLive?"Ask Gemini about your costs":"Ask a question (sample answers)"}" maxlength="300" autocomplete="off" aria-label="Question about your costs"><button>Ask</button></form>
@@ -250,7 +255,14 @@ $("tcol").onclick=()=>{st.exp=[];renderTable();saveHash()};
 $("tcsv").onclick=csv;
 renderAll();
 /* ---------- live data (falls back to sample data) ---------- */
-const SAMPLE=ALL.slice();let LIVE=null,liveInfo="",liveBud={};const SAMPLEBUD=Object.fromEntries(Object.keys(CL).map(k=>[k,CL[k].budget]));
+const SAMPLE=ALL.slice();let LIVE=null,liveInfo="",liveBud={},liveFresh={};const SAMPLEBUD=Object.fromEntries(Object.keys(CL).map(k=>[k,CL[k].budget]));
+const UTCD=d=>Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+function fresh(k){if(!useLive)return null;const d=liveFresh[k];if(!d)return{t:"Waiting for data",w:1};
+  const age=Math.round((UTCD(new Date())-Date.parse(d+"T00:00:00Z"))/864e5);
+  return{t:"Data to "+new Date(d+"T00:00:00Z").toLocaleDateString([],{day:"numeric",month:"short",timeZone:"UTC"}),w:age>=3}}
+const isTag=v=>!["","untagged"].includes(String(v||"").toLowerCase());
+const tagged=r=>isTag(r.env)&&isTag(r.owner);
+function cover(list){const t=sum(list.map(rc)),g=sum(list.filter(tagged).map(rc));return{p:t>0?g/t*100:null,n:list.filter(tagged).length,m:list.length}}
 function prep(r){const sr=r.series,l7=sum(sr.slice(-7)),p7=sum(sr.slice(-14,-7));
   return {id:r.cloud+":"+r.name,cloud:r.cloud,svc:r.svc,name:r.name,env:r.env||"prod",owner:r.owner||"platform",series:sr,delta:p7?(l7/p7-1)*100:0}}
 function setData(live){Object.keys(CL).forEach(k=>CL[k].budget=live?(liveBud[k]||0):SAMPLEBUD[k]);ALL.length=0;(live?LIVE:SAMPLE).forEach(r=>ALL.push(r));useLive=live;
@@ -262,7 +274,7 @@ fetch("api/costs",{credentials:"same-origin",headers:{accept:"application/json"}
   const rows=(j.resources||[]).filter(r=>r.series&&r.series.length>=14&&CL[r.cloud]);
   if(!rows.length)return;
   rows.forEach(r=>{while(r.series.length<90)r.series.unshift(0)});
-  LIVE=rows.map(prep);liveBud=j.budgets||{};liveInfo=j.generated?", "+new Date(j.generated).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+  LIVE=rows.map(prep);liveBud=j.budgets||{};liveFresh=j.freshness||{};liveInfo=j.generated?", "+new Date(j.generated).toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
   setData(true)}).catch(()=>{});
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(st.view==="graph")renderGraph()},150)});
 </script>

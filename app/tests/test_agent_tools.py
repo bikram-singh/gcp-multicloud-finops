@@ -123,7 +123,7 @@ def test_gemini_accepts_every_tool(data):
     """The SDK must be able to turn each function into a tool declaration."""
     from google.genai import types
     cfg = types.GenerateContentConfig(tools=agent.make_tools(data))
-    assert len(cfg.tools) == 8
+    assert len(cfg.tools) == 9
     for f in agent.make_tools(data):
         decl = types.FunctionDeclaration.from_callable_with_api_option(callable=f, api_option="VERTEX_AI") \
             if hasattr(types.FunctionDeclaration, "from_callable_with_api_option") \
@@ -135,3 +135,21 @@ def test_service_limit_is_capped_at_ten():
     rows = [make_resource(svc=f"s{i}", name=f"r{i}", daily=i + 1) for i in range(30)]
     out = tools({"days": 90, "resources": rows})["top_services"](limit=999)
     assert len(out["services"]) == 10 and out["services"][0]["service"] == "s29"
+
+
+def test_tag_coverage_percent_and_worst(data):
+    out = tools(data)["tag_coverage"](days=30)
+    # tagged (env and owner set): i-aaa 2.0, bucket-1 1.0, psql-1 5.0 = 8 a day; untagged: vpn-1 3.0, gce-1 0.0
+    assert out["resources_tagged"] == 3 and out["resources_untagged"] == 2
+    assert out["percent_of_spend_tagged"] == round(8 / 11 * 100, 1)
+    assert out["largest_untagged"] == [{"name": "vpn-1", "service": "Network", "usd": 90.0}]  # zero-cost ones are left out
+
+
+def test_tag_coverage_no_spend_gives_none():
+    d = {"days": 90, "resources": [make_resource(daily=0.0)]}
+    assert tools(d)["tag_coverage"]()["percent_of_spend_tagged"] is None
+
+
+def test_tag_coverage_per_cloud(data):
+    assert tools(data)["tag_coverage"](cloud="aws")["percent_of_spend_tagged"] == 100.0
+    assert tools(data)["tag_coverage"](cloud="azure")["percent_of_spend_tagged"] == round(5 / 8 * 100, 1)
