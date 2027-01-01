@@ -48,7 +48,6 @@
 - [💰 Cost](#-cost)
 - [⚠️ Known Limits](#-known-limits)
 - [🚀 Reproduce It](#-reproduce-it)
-- [🧹 Clean Up](#-clean-up)
 - [📖 Glossary](#-glossary)
 - [📸 Screenshots](#-screenshots)
 - [📁 Repository Layout](#-repository-layout)
@@ -230,7 +229,6 @@ The Cloud Run service accepts traffic only from the load balancer (`internal-and
 - [x] **Demo resources:** a few small resources in each cloud, so real bills appear
 - [x] **Alerts, tests and scanning:** daily cost check, error alerts, 73 tests, security scans
 - [x] **Freshness, budgets and tag coverage:** per-cloud data dates, real budgets from BigQuery, and a tag coverage view
-- [ ] **Teardown:** remove the load balancer, demo resources and bucket when the project ends (see [Clean Up](#-clean-up))
 
 | Step | How it was checked |
 |---|---|
@@ -343,7 +341,7 @@ These are estimates, before tax.
 | **BigQuery, Cloud Storage, Transfer, Scheduler, Monitoring** | Cents a month at this size |
 | **Demo resources in the three clouds** | Small. They exist only so real bills appear |
 
-A billing budget of ₹1000 guards the project. The load balancer is also the first thing removed in the [clean up](#-clean-up).
+A billing budget of ₹1000 guards the project.
 
 ---
 
@@ -394,20 +392,6 @@ These are console steps, so they are described here and not scripted.
 **4. Deploy**
 
 Set the GitHub repository variables listed in the infra README, then push to `main`. The tests run and the deploy follows. Add the DNS record for the dashboard address by hand.
-
----
-
-## 🧹 Clean Up
-
-Terraform deletes only what it built. The transfer jobs, the external tables and the demo resources are removed by hand, so the order matters:
-
-1. Remove the load balancer parts first (`terraform destroy -target=...` on the resources in `lb.tf`). This is the only part that costs money every day.
-2. Delete the `finops` DNS record by hand.
-3. Delete the two Storage Transfer jobs.
-4. Delete the demo resources in AWS, Azure and Google Cloud.
-5. Remove the AWS report and S3 bucket, and the Azure export and storage account.
-6. Run a full `terraform destroy` for the alerts and the rest. The bucket and dataset are protected by `prevent_destroy` on purpose, so remove that line in code when you mean it.
-7. List what is left in all three clouds, then unlink billing or delete the project.
 
 ---
 
