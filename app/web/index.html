@@ -93,7 +93,11 @@ const curve=(x1,y1,x2,y2)=>{const dx=(x2-x1)*.5;return `M${x1} ${y1} C${x1+dx} $
 function gItems(){const l=R().filter(r=>r.cloud===st.cloud);let it;
   if(st.svc==null)it=groups(l,"svc").map(g=>({kind:"svc",key:g.k,name:g.k,c:g.c,delta:g.delta,sub:g.n+(g.n>1?" res":" res")}));
   else it=l.filter(r=>r.svc===st.svc).map(r=>({kind:"res",key:r.id,name:r.name,c:rc(r),delta:r.delta,sub:r.env}));
-  return it.sort((a,b)=>b.c-a.c).slice(0,N)}
+  it.sort((a,b)=>b.c-a.c);
+  if(st.svc==null){const tiny=it.filter(x=>x.c<.005);
+    if(tiny.length>=3){const keep=it.filter(x=>x.c>=.005).slice(0,N-1);
+      return[...keep,{kind:"other",key:"other",name:"Other, "+tiny.length+" services",c:0,delta:0,sub:"under $0.01 each"}]}}
+  return it.slice(0,N)}
 function totalRing(ct,tot){const C=2*Math.PI*112;let off=0,a="";
   Object.keys(CL).forEach(k=>{const sh=tot?ct[k]/tot:0,len=Math.max(sh*C-4,0);a+=`<circle cx="130" cy="130" r="112" stroke="${CL[k].c}" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}"/>`;off+=sh*C});
   return `<svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="92" fill="none" stroke="rgba(255,255,255,.08)"/><g fill="none" stroke-width="10" transform="rotate(-90 130 130)">${a}</g></svg>`}
@@ -119,7 +123,7 @@ function renderGraph(){
   if(!items.length)h+=`<div class="empty">No resources match this filter</div>`;
   $("nodes").innerHTML=h;
   document.querySelectorAll(".cloud[data-cloud]").forEach(n=>n.onclick=()=>selCloud(n.dataset.cloud));
-  document.querySelectorAll(".item").forEach(n=>n.onclick=()=>{n.dataset.kind==="svc"?selSvc(st.cloud,n.dataset.key):selRes(ALL.find(r=>r.id===n.dataset.key))});
+  document.querySelectorAll(".item").forEach(n=>n.onclick=()=>{if(n.dataset.kind==="other")return;n.dataset.kind==="svc"?selSvc(st.cloud,n.dataset.key):selRes(ALL.find(r=>r.id===n.dataset.key))});
   $("orb").onclick=selAll;
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const c=b.dataset.c;c==="all"?selAll():c==="cloud"?selCloud(st.cloud):selSvc(st.cloud,st.svc)});
 }
@@ -169,7 +173,9 @@ function aiText(list,S){
     return r.delta>25?`Spend rose ${r.delta.toFixed(0)}% in the last 7 days against the 7 before. Check recent scaling, data transfer or a new workload on ${r.name}.`
     :r.env!=="prod"?`Non-production resource. Switching it off outside working hours could save about ${usd(sv(r))} a month.`
     :`Stable. A ${CL[r.cloud].disc} could trim about 8%, around ${usd(sv(r))} a month.`}
-  return `Biggest driver is ${top.name} at ${usd(rc(top))}, ${(rc(top)/S.c*100).toFixed(0)}% of this scope. Largest rise: ${up.name} (${up.delta>0?"+":""}${up.delta.toFixed(0)}% over 7 days).`}
+  const big=[...list].filter(r=>rc(r)>=.01).sort((a,b)=>b.delta-a.delta)[0],nm=r=>st.scope==="svc"?r.name:r.svc+" "+r.name,
+    rise=big&&big.delta>=5?` Largest rise: ${nm(big)} (+${big.delta.toFixed(0)}% over 7 days).`:" Nothing rose by more than 5% over 7 days.";
+  return `Biggest driver is ${nm(top)} at ${usd(rc(top))}, ${(rc(top)/S.c*100).toFixed(0)}% of this scope.${rise}`}
 const rec=r=>r.delta>25?`Investigate the +${r.delta.toFixed(0)}% spike, then right-size`:r.env!=="prod"?"Schedule off outside working hours":`Apply a ${CL[r.cloud].disc}`;
 function tabsFor(){return st.scope==="res"?[["overview","Overview"],["savings","Savings"]]
   :[["overview","Overview"],...(st.scope==="svc"?[]:[["services","Services"]]),["resources","Resources"],["anomalies","Anomalies"],["savings","Savings"],["tags","Tags"]]}

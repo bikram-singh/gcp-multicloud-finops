@@ -220,3 +220,5 @@ footer{position:fixed;left:var(--sp-4);bottom:var(--sp-1);z-index:1;text-align:l
 .cloud .mini i.over{background:var(--bad)}
 .cloud .mini.none{background:none;height:0;border-top:1px dashed var(--hair);border-radius:0}
 @media (max-width:759px){.cloud .fr{display:none}}
+
+.node.item[data-kind="other"]{cursor:default;opacity:.7}
