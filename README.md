@@ -138,7 +138,7 @@ flowchart LR
 |---|---|---|---|
 | **AWS** | Legacy Cost and Usage Report files in S3, written up to 3 times a day | Storage Transfer copies to the raw bucket once a day, then the `aws_raw` external table reads it | About 1 day |
 | **Azure** | FOCUS cost export files, written daily | Storage Transfer copies once a day, then the `azure_raw` external table reads it | 1 to 2 days |
-| **Google Cloud** | Detailed billing export | Written straight into a BigQuery table | First rows 1 to 2 days after switching on |
+| **Google Cloud** | Detailed billing export | Written straight into a BigQuery table. The export covers the whole billing account, so the view keeps only this project's rows | First rows 1 to 2 days after switching on |
 
 ### 🧮 The Common Cost View
 
@@ -350,7 +350,6 @@ A billing budget of ₹1000 guards the project.
 - **AWS rows show as `untagged`.** AWS activates cost allocation tags only from the management account, and this project uses a member account on purpose.
 - **Data is a day or two behind.** Each cloud writes its files on its own schedule, and the transfer runs once a day.
 - **Google Cloud rows start late.** The first rows of the billing export arrive 1 to 2 days after it is switched on, so the card says "Waiting for data" until then.
-- **The billing export covers the whole billing account.** The view does not yet filter by project, so a hub running-cost line is not shown.
 - **Only named accounts can open the dashboard.** Adding a viewer is a Terraform change.
 
 ---
