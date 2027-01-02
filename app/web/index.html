@@ -50,7 +50,7 @@ for(const k in SV)for(const svc in SV[k])SV[k][svc].forEach(([name,env],i)=>{
   for(let d=0;d<90;d++)s.push(+(b*(.85+rnd()*.3)*(d%7>4?.85:1)*(d>=83?sp:1)).toFixed(3));
   const l7=s.slice(-7).reduce((a,b)=>a+b,0),p7=s.slice(-14,-7).reduce((a,b)=>a+b,0);
   ALL.push({id:k+":"+name,cloud:k,svc,name,env,owner:OWN[(name.length+i)%3],series:s,delta:(l7/p7-1)*100})});
-const sum=a=>a.reduce((x,y)=>x+y,0),usd=n=>"$"+(+n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s).replace(/</g,"&lt;"),NEW=1e6,chg=(l7,p7)=>p7<.01?(l7>=.01?NEW:0):(l7/p7-1)*100;
+const sum=a=>a.reduce((x,y)=>x+y,0),usd=n=>"$"+(+n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s).replace(/</g,"&lt;"),NEW=1e6,chg=(l7,p7)=>l7>=.01&&(p7<.01||l7>p7*10)?NEW:p7<.01?0:(l7/p7-1)*100;
 const $=id=>document.getElementById(id);
 let st={view:"graph",range:30,env:"all",cloud:"gcp",svc:null,res:null,scope:"cloud",tab:"overview",theme:"graphite",q:"",sort:"cost",exp:["gcp"]};
 try{const h=location.hash.slice(1);if(h){Object.assign(st,JSON.parse(atob(h)));history.replaceState(null,"",location.pathname)}}catch(e){}
@@ -176,7 +176,7 @@ function aiText(list,S){
     :r.env!=="prod"?`Non-production resource. Switching it off outside working hours could save about ${usd(sv(r))} a month.`
     :`Stable. A ${CL[r.cloud].disc} could trim about 8%, around ${usd(sv(r))} a month.`}
   const up$=r=>(r.l7||0)-(r.p7||0),big=[...list].filter(r=>rc(r)>=.01&&up$(r)>=.25&&(!(r.p7>=.01)||r.delta>=5)).sort((a,b)=>up$(b)-up$(a))[0],nm=r=>{const n=String(r.name).includes(" ")?r.name:String(r.name).replace(/-/g,"\u2011");return st.scope==="svc"?n:r.svc+" "+n},
-    ch=b=>b.p7>=.01?"+"+b.delta.toFixed(0)+"% over 7 days":"new this week, $"+b.l7.toFixed(2),
+    ch=b=>b.delta<NEW&&b.p7>=.01?"+"+b.delta.toFixed(0)+"% over 7 days":"new this week, $"+b.l7.toFixed(2),
     rise=big?(big===top?` It is also the largest rise (${ch(big)}).`:` Largest rise: ${nm(big)} (${ch(big)}).`):" Nothing rose noticeably over the last 7 days.";
   return `Biggest driver is ${nm(top)} at ${usd(rc(top))}, ${(rc(top)/S.c*100).toFixed(0)}% of this scope.${rise}`}
 const rec=r=>r.delta>=NEW?"New this week: check it is expected, then right-size":r.delta>25?`Investigate the +${r.delta.toFixed(0)}% spike, then right-size`:r.env!=="prod"?"Schedule off outside working hours":`Apply a ${CL[r.cloud].disc}`;
