@@ -50,7 +50,7 @@ for(const k in SV)for(const svc in SV[k])SV[k][svc].forEach(([name,env],i)=>{
   for(let d=0;d<90;d++)s.push(+(b*(.85+rnd()*.3)*(d%7>4?.85:1)*(d>=83?sp:1)).toFixed(3));
   const l7=s.slice(-7).reduce((a,b)=>a+b,0),p7=s.slice(-14,-7).reduce((a,b)=>a+b,0);
   ALL.push({id:k+":"+name,cloud:k,svc,name,env,owner:OWN[(name.length+i)%3],series:s,delta:(l7/p7-1)*100})});
-const sum=a=>a.reduce((x,y)=>x+y,0),usd=n=>"$"+Math.round(n).toLocaleString(),esc=s=>String(s).replace(/</g,"&lt;");
+const sum=a=>a.reduce((x,y)=>x+y,0),usd=n=>"$"+(+n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s).replace(/</g,"&lt;");
 const $=id=>document.getElementById(id);
 let st={view:"graph",range:30,env:"all",cloud:"gcp",svc:null,res:null,scope:"cloud",tab:"overview",theme:"graphite",q:"",sort:"cost",exp:["gcp"]};
 try{const h=location.hash.slice(1);if(h){Object.assign(st,JSON.parse(atob(h)));history.replaceState(null,"",location.pathname)}}catch(e){}
