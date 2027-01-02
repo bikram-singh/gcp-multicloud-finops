@@ -250,7 +250,7 @@ One page, served by the Flask app. It has no external requests: the fonts are in
 | **Table view** | The same data as rows, with a **CSV export** |
 | **Cloud cards** | Cost for the chosen period, the date the data runs to (or "Waiting for data"), and a budget bar that appears only when a budget is set |
 | **Side panel** | Tabs for **Overview, Services, Resources, Anomalies, Savings** and **Tags** |
-| **Tags tab** | Tag coverage, the share of spend on resources that have both `env` and `owner`, and the largest untagged resources |
+| **Tags tab** | Tag coverage, the share of spend on resources that have both `env` and `owner`, and the largest untagged resources. AWS shows **Not available**, because its export carries no tags |
 | **Services with no cost** | Services under one cent are grouped into one "Other" box |
 | **Filters** | Date range, environment, and a background choice |
 

@@ -50,7 +50,7 @@ for(const k in SV)for(const svc in SV[k])SV[k][svc].forEach(([name,env],i)=>{
   for(let d=0;d<90;d++)s.push(+(b*(.85+rnd()*.3)*(d%7>4?.85:1)*(d>=83?sp:1)).toFixed(3));
   const l7=s.slice(-7).reduce((a,b)=>a+b,0),p7=s.slice(-14,-7).reduce((a,b)=>a+b,0);
   ALL.push({id:k+":"+name,cloud:k,svc,name,env,owner:OWN[(name.length+i)%3],series:s,delta:(l7/p7-1)*100})});
-const sum=a=>a.reduce((x,y)=>x+y,0),usd=n=>"$"+(+n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s).replace(/</g,"&lt;"),NEW=1e6,chg=(l7,p7)=>l7>=.01&&(p7<.01||l7>p7*10)?NEW:p7<.01?0:(l7/p7-1)*100;
+const sum=a=>a.reduce((x,y)=>x+y,0),usd=n=>"$"+(+n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s).replace(/</g,"&lt;"),NEW=1e6,chg=(l7,p7)=>l7>=.01&&(p7<.01||l7>p7*10)?NEW:p7<.01?0:(l7/p7-1)*100,short=n=>{n=String(n);if(n.startsWith("arn:"))return n.split(":").slice(5).join(":")||n;if(n.startsWith("//"))return n.split("/").slice(-2).join("/");return n};
 const $=id=>document.getElementById(id);
 let st={view:"graph",range:30,env:"all",cloud:"gcp",svc:null,res:null,scope:"cloud",tab:"overview",theme:"graphite",q:"",sort:"cost",exp:["gcp"]};
 try{const h=location.hash.slice(1);if(h){Object.assign(st,JSON.parse(atob(h)));history.replaceState(null,"",location.pathname)}}catch(e){}
@@ -58,7 +58,7 @@ const expSet=()=>new Set(st.exp);
 function saveHash(){}
 const R=()=>ALL.filter(r=>st.env==="all"||r.env===st.env);
 const rc=r=>sum(r.series.slice(-st.range));
-const rate=r=>r.delta>25?.25:r.env==="prod"?.08:.35;
+const rate=r=>r.delta>25?.25:(r.env==="prod"||r.env==="untagged")?.08:.35;
 const sv=r=>rc(r)*30/st.range*rate(r);
 function stats(list){const s=Array.from({length:90},(_,d)=>sum(list.map(r=>r.series[d])));
   const l7=sum(s.slice(-7)),p7=sum(s.slice(-14,-7));
@@ -153,7 +153,7 @@ function renderTable(){
     p[0]==="all"?selAll():p[0]==="c"?selCloud(p[1]):p[0]==="s"?selSvc(p[1],p[2]):selRes(ALL.find(r=>r.id===p[1]))});
 }
 function csv(){const rows=[["cloud","service","resource","env","owner","cost_"+st.range+"d","change_7d_pct","savings_per_month"]];
-  R().forEach(r=>rows.push([r.cloud,r.svc,r.name,r.env,r.owner,rc(r).toFixed(2),(r.delta>=NEW?"new":r.delta.toFixed(1)),sv(r).toFixed(2)]));
+  R().forEach(r=>rows.push([r.cloud,r.svc,r.full||r.name,r.env,r.owner,rc(r).toFixed(2),(r.delta>=NEW?"new":r.delta.toFixed(1)),sv(r).toFixed(2)]));
   try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"}));a.download="finops-costs.csv";a.click()}catch(e){}}
 
 /* ---------- panel ---------- */
@@ -179,7 +179,7 @@ function aiText(list,S){
     ch=b=>b.delta<NEW&&b.p7>=.01?"+"+b.delta.toFixed(0)+"% over 7 days":"new this week, $"+b.l7.toFixed(2),
     rise=big?(big===top?` It is also the largest rise (${ch(big)}).`:` Largest rise: ${nm(big)} (${ch(big)}).`):" Nothing rose noticeably over the last 7 days.";
   return `Biggest driver is ${nm(top)} at ${usd(rc(top))}, ${(rc(top)/S.c*100).toFixed(0)}% of this scope.${rise}`}
-const rec=r=>r.delta>=NEW?"New this week: check it is expected, then right-size":r.delta>25?`Investigate the +${r.delta.toFixed(0)}% spike, then right-size`:r.env!=="prod"?"Schedule off outside working hours":`Apply a ${CL[r.cloud].disc}`;
+const rec=r=>r.delta>=NEW?"New this week: check it is expected, then right-size":r.delta>25?`Investigate the +${r.delta.toFixed(0)}% spike, then right-size`:r.env!=="prod"&&r.env!=="untagged"?"Schedule off outside working hours":`Apply a ${CL[r.cloud].disc}`;
 function tabsFor(){return st.scope==="res"?[["overview","Overview"],["savings","Savings"]]
   :[["overview","Overview"],...(st.scope==="svc"?[]:[["services","Services"]]),["resources","Resources"],["anomalies","Anomalies"],["savings","Savings"],["tags","Tags"]]}
 function tabBody(list,S,c){
@@ -194,17 +194,18 @@ function tabBody(list,S,c){
   if(t==="services"){const g=groups(list,"svc"),mx=g[0]?g[0].c:1;
     return `<div class="lst">${g.map(x=>`<div class="li"><div class="gr">${esc(x.k)}<small>${x.n} resource${x.n>1?"s":""}</small><div class="bar2"><i style="width:${x.c/mx*100}%;background:${c}"></i></div></div><div class="r">${usd(x.c)}<br>${dl(x.delta)}</div></div>`).join("")||"<p>No data</p>"}</div>`}
   if(t==="resources"){const rows=[...list].sort((a,b)=>rc(b)-rc(a));
-    return `<input class="search" id="rs" placeholder="Search resources…"><div class="scrollx"><table class="mt"><tr><th>Resource</th><th>Env</th><th class="n">Cost</th><th class="n">7d</th></tr>${rows.map(r=>`<tr data-n="${esc(r.name+" "+r.svc)}"><td>${esc(r.name)}<br><small style="color:var(--mu)">${esc(r.svc)}</small></td><td>${r.env}</td><td class="n">${usd(rc(r))}</td><td class="n">${dl(r.delta)}</td></tr>`).join("")}</table></div>`}
-  if(t==="anomalies"){const a=[...list].filter(r=>r.delta>10).sort((x,y)=>y.delta-x.delta);
-    return a.length?`<div class="lst">${a.map(r=>`<div class="li"><div class="gr">${esc(r.name)}<small>${CL[r.cloud].name}, ${esc(r.svc)}, ${r.env}. ${rec(r)}.</small></div><div class="r">${dl(r.delta)}<br>${pips(r.delta)}</div></div>`).join("")}</div>`:"<p style='color:var(--mu)'>No anomalies in this scope. Nothing rose more than 10% against the previous week.</p>"}
-  if(t==="savings"){const a=[...list].filter(r=>sv(r)>.5).sort((x,y)=>sv(y)-sv(x)).slice(0,10);
+    return `<input class="search" id="rs" placeholder="Search resources…"><div class="scrollx"><table class="mt"><tr><th>Resource</th><th>Env</th><th class="n">Cost</th><th class="n">7d</th></tr>${rows.map(r=>`<tr data-n="${esc(r.name+" "+r.svc)}"><td style="overflow-wrap:anywhere" title="${esc(r.full||r.name)}">${esc(r.name)}<br><small style="color:var(--mu)">${esc(r.svc)}</small></td><td>${r.env}</td><td class="n">${usd(rc(r))}</td><td class="n">${dl(r.delta)}</td></tr>`).join("")}</table></div>`}
+  if(t==="anomalies"){const a=[...list].filter(r=>r.delta>10).sort((x,y)=>(x.delta>=NEW)-(y.delta>=NEW)||(x.delta>=NEW?rc(y)-rc(x):y.delta-x.delta));
+    return a.length?`<div class="lst">${a.map(r=>`<div class="li"><div class="gr" title="${esc(r.full||r.name)}">${esc(r.name)}<small>${CL[r.cloud].name}, ${esc(r.svc)}, ${r.env}. ${rec(r)}.</small></div><div class="r">${r.delta>=NEW?usd(rc(r)):dl(r.delta)}<br>${pips(r.delta)}</div></div>`).join("")}</div>`:"<p style='color:var(--mu)'>No anomalies in this scope. Nothing rose more than 10% against the previous week.</p>"}
+  if(t==="savings"){const all=[...list].filter(r=>sv(r)>0).sort((x,y)=>sv(y)-sv(x)),a=all.slice(0,10),rest=all.slice(10),rs$=sum(rest.map(sv));
     return `<div class="sim"><div class="l" style="color:var(--mu);font-size:var(--t-cap);line-height:16px">Simulate: apply the ticked actions</div><div><b id="simv">${usd(S.save)}</b> saved per month and a new run rate of <b id="simn"></b></div></div>
-    <div class="lst" id="recs">${a.map(r=>`<label class="li"><input type="checkbox" checked data-s="${sv(r)}"><div class="gr">${esc(r.name)}<small>${rec(r)}</small></div><div class="r">${usd(sv(r))}</div></label>`).join("")||"<p>No savings found.</p>"}</div>`}
+    <div class="lst" id="recs">${a.map(r=>`<label class="li"><input type="checkbox" checked data-s="${sv(r)}"><div class="gr" title="${esc(r.full||r.name)}">${esc(r.name)}<small>${rec(r)}</small></div><div class="r">${usd(sv(r))}</div></label>`).join("")||"<p>No savings found.</p>"}${rest.length?`<label class="li"><input type="checkbox" checked data-s="${rs$}"><div class="gr">${rest.length} smaller items<small>Same rules, ${usd(sv(rest[0]))} or less each</small></div><div class="r">${usd(rs$)}</div></label>`:""}</div>`}
+  if(t==="tags"&&st.scope!=="all"&&st.cloud==="aws")return `<div class="tile"><div class="l">Tag coverage</div><div class="v">Not available</div><div class="l" style="margin-top:4px">The AWS export carries no tags, so env and owner cannot be read for AWS resources.</div></div>`;
   if(t==="tags"){const bars=(key)=>{const g=groups(list,key),mx=g[0]?g[0].c:1;return g.map(x=>`<div style="margin:16px 0 8px"><div style="display:flex;justify-content:space-between"><span>${esc(x.k)}</span><span>${usd(x.c)}</span></div><div class="bar2"><i style="width:${x.c/mx*100}%;background:${c}"></i></div></div>`).join("")};
-    const cv=cover(list),cvp=x=>x.p==null?"-":x.p.toFixed(0)+"%",
-      rows=st.scope==="all"?Object.keys(CL).map(k=>{const x=cover(R().filter(r=>r.cloud===k));return `<div style="margin:16px 0 8px"><div style="display:flex;justify-content:space-between"><span>${esc(CL[k].name)}</span><span>${cvp(x)}</span></div><div class="bar2"><i style="width:${x.p||0}%;background:${CL[k].c}"></i></div></div>`}).join("")
+    const cv=cover(st.scope==="all"?list.filter(r=>r.cloud!=="aws"):list),cvp=x=>x.p==null?"-":x.p.toFixed(0)+"%",
+      rows=st.scope==="all"?Object.keys(CL).map(k=>{const x=cover(R().filter(r=>r.cloud===k));return `<div style="margin:16px 0 8px"><div style="display:flex;justify-content:space-between"><span>${esc(CL[k].name)}</span><span>${k==="aws"?"n/a":cvp(x)}</span></div><div class="bar2"><i style="width:${k==="aws"?0:x.p||0}%;background:${CL[k].c}"></i></div></div>`}).join("")
         :(w=>w.length?`<div class="l" style="margin-top:16px">Largest untagged</div>`+w.map(r=>`<div style="display:flex;justify-content:space-between;margin-top:8px"><span>${esc(r.name)}</span><span>${usd(rc(r))}</span></div>`).join(""):"")([...list].filter(r=>!tagged(r)&&rc(r)>0).sort((a,b)=>rc(b)-rc(a)).slice(0,3));
-    return `<div class="tile"><div class="l">Tag coverage</div><div class="v">${cvp(cv)}</div><div class="l" style="margin-top:4px">of spend is on resources with both env and owner tags (${cv.n} of ${cv.m})</div>${rows}</div><div class="tile"><div class="l">By environment</div>${bars("env")}</div><div class="tile"><div class="l">By owner tag</div>${bars("owner")}</div>`}
+    return `<div class="tile"><div class="l">Tag coverage</div><div class="v">${cvp(cv)}</div><div class="l" style="margin-top:4px">of spend is on resources with both env and owner tags (${cv.n} of ${cv.m}${st.scope==="all"?", AWS excluded: its export has no tags":""})</div>${rows}</div><div class="tile"><div class="l">By environment</div>${bars("env")}</div><div class="tile"><div class="l">By owner tag</div>${bars("owner")}</div>`}
   return""}
 function renderPanel(){
   if(!tabsFor().some(x=>x[0]===st.tab))st.tab="overview";
@@ -273,7 +274,7 @@ const isTag=v=>!["","untagged"].includes(String(v||"").toLowerCase());
 const tagged=r=>isTag(r.env)&&isTag(r.owner);
 function cover(list){const t=sum(list.map(rc)),g=sum(list.filter(tagged).map(rc));return{p:t>0?g/t*100:null,n:list.filter(tagged).length,m:list.length}}
 function prep(r){const sr=r.series,l7=sum(sr.slice(-7)),p7=sum(sr.slice(-14,-7));
-  return {id:r.cloud+":"+r.name,cloud:r.cloud,svc:r.svc,name:r.name,env:r.env||"prod",owner:r.owner||"platform",series:sr,l7,p7,delta:chg(l7,p7)}}
+  return {id:r.cloud+":"+r.name,cloud:r.cloud,svc:r.svc,name:short(r.name),full:r.name,env:r.env||"prod",owner:r.owner||"platform",series:sr,l7,p7,delta:chg(l7,p7)}}
 function setData(live){Object.keys(CL).forEach(k=>CL[k].budget=live?(liveBud[k]||0):SAMPLEBUD[k]);ALL.length=0;(live?LIVE:SAMPLE).forEach(r=>ALL.push(r));useLive=live;
   if(!ALL.some(r=>r.id===st.res))st.res=null;
   $("srct").textContent=live?"Live data"+liveInfo:"Sample data"+(LIVE?"":" (no live data yet)");
