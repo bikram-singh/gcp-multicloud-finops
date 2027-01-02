@@ -67,7 +67,7 @@ const LOGOS={"aws": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53M
 const logo=k=>`<img class="${k==="aws"?"full":""}" src="${LOGOS[k]}" alt="${CL[k].name}">`;
 const sev=d=>d>25?3:d>10?2:1,sevC=n=>n===3?"var(--bad)":n===2?"var(--warn)":"var(--ok)";
 const LBL=["","stable","rising","spike"],sdot=d=>`<i class="sd" style="background:${sevC(sev(d))}" title="${LBL[sev(d)]}"></i>`,pips=d=>`<span class="stt">${sdot(d)}${LBL[sev(d)]}</span>`;
-const dl=d=>Math.abs(d)<.5?`<span class="mono" style="color:var(--mu2)">flat</span>`:`<span class="${d>0?"up":"dn"} mono">${d>0?"+":"−"}${Math.abs(d).toFixed(0)}%</span>`;
+const dl=d=>Math.abs(d)<.5?`<span class="mono" style="color:var(--mu2)">flat</span>`:`<span class="${d>0?"up":"dn"} mono">${d>0?"+":"−"}${Math.abs(d)>999?"999%+":Math.abs(d).toFixed(0)+"%"}</span>`;
 function groups(list,key){const m={};list.forEach(r=>(m[r[key]]=m[r[key]]||[]).push(r));return Object.entries(m).map(([k,l])=>({k,l,...stats(l)})).sort((a,b)=>b.c-a.c)}
 
 /* selection */
@@ -175,8 +175,8 @@ function aiText(list,S){
     return r.delta>25?`Spend rose ${r.delta.toFixed(0)}% in the last 7 days against the 7 before. Check recent scaling, data transfer or a new workload on ${r.name}.`
     :r.env!=="prod"?`Non-production resource. Switching it off outside working hours could save about ${usd(sv(r))} a month.`
     :`Stable. A ${CL[r.cloud].disc} could trim about 8%, around ${usd(sv(r))} a month.`}
-  const big=[...list].filter(r=>rc(r)>=.01).sort((a,b)=>b.delta-a.delta)[0],nm=r=>{const n=String(r.name).includes(" ")?r.name:String(r.name).replace(/-/g,"\u2011");return st.scope==="svc"?n:r.svc+" "+n},
-    rise=big&&big.delta>=5?` Largest rise: ${nm(big)} (+${big.delta.toFixed(0)}% over 7 days).`:" Nothing rose by more than 5% over 7 days.";
+  const up$=r=>(r.l7||0)-(r.p7||0),big=[...list].filter(r=>rc(r)>=.01&&up$(r)>=.25&&(!r.p7||r.delta>=5)).sort((a,b)=>up$(b)-up$(a))[0],nm=r=>{const n=String(r.name).includes(" ")?r.name:String(r.name).replace(/-/g,"\u2011");return st.scope==="svc"?n:r.svc+" "+n},
+    rise=big?(big.p7?` Largest rise: ${nm(big)} (+${big.delta.toFixed(0)}% over 7 days).`:` Largest rise: ${nm(big)} (new spend, $${big.l7.toFixed(2)} in the last 7 days).`):" Nothing rose noticeably over the last 7 days.";
   return `Biggest driver is ${nm(top)} at ${usd(rc(top))}, ${(rc(top)/S.c*100).toFixed(0)}% of this scope.${rise}`}
 const rec=r=>r.delta>25?`Investigate the +${r.delta.toFixed(0)}% spike, then right-size`:r.env!=="prod"?"Schedule off outside working hours":`Apply a ${CL[r.cloud].disc}`;
 function tabsFor(){return st.scope==="res"?[["overview","Overview"],["savings","Savings"]]
@@ -272,7 +272,7 @@ const isTag=v=>!["","untagged"].includes(String(v||"").toLowerCase());
 const tagged=r=>isTag(r.env)&&isTag(r.owner);
 function cover(list){const t=sum(list.map(rc)),g=sum(list.filter(tagged).map(rc));return{p:t>0?g/t*100:null,n:list.filter(tagged).length,m:list.length}}
 function prep(r){const sr=r.series,l7=sum(sr.slice(-7)),p7=sum(sr.slice(-14,-7));
-  return {id:r.cloud+":"+r.name,cloud:r.cloud,svc:r.svc,name:r.name,env:r.env||"prod",owner:r.owner||"platform",series:sr,delta:p7?(l7/p7-1)*100:0}}
+  return {id:r.cloud+":"+r.name,cloud:r.cloud,svc:r.svc,name:r.name,env:r.env||"prod",owner:r.owner||"platform",series:sr,l7,p7,delta:p7?(l7/p7-1)*100:0}}
 function setData(live){Object.keys(CL).forEach(k=>CL[k].budget=live?(liveBud[k]||0):SAMPLEBUD[k]);ALL.length=0;(live?LIVE:SAMPLE).forEach(r=>ALL.push(r));useLive=live;
   if(!ALL.some(r=>r.id===st.res))st.res=null;
   $("srct").textContent=live?"Live data"+liveInfo:"Sample data"+(LIVE?"":" (no live data yet)");
